@@ -2,15 +2,21 @@ import {
   Injectable,
   UnauthorizedException,
   NotFoundException,
+  BadRequestException,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
 import * as argon2 from "argon2";
 import * as crypto from "crypto";
-import type { LoginResponse, MeResponse } from "@muelitas/shared-types";
+import {
+  normalizeDocumentNumber,
+  type LoginResponse,
+  type MeResponse,
+} from "@muelitas/shared-types";
 import { PrismaService } from "../prisma/prisma.service";
 import { LoginDto } from "./dto/login.dto";
 import { RefreshDto } from "./dto/refresh.dto";
+import { ChangePasswordDto } from "./dto/change-password.dto";
 
 interface AccessPayload {
   sub: string;
@@ -37,28 +43,25 @@ export class AuthService {
     context: { userAgent?: string; ipAddress?: string }
   ): Promise<LoginResponse> {
     const documentType = await this.prisma.documentType.findUnique({
-      where: { code: dto.documentTypeCode },
+      where: { code: dto.documentTypeCode.toUpperCase() },
     });
     if (!documentType || !documentType.active) {
       throw new UnauthorizedException("Credenciales inválidas");
     }
 
+    const documentNumber = normalizeDocumentNumber(documentType.code, dto.documentNumber);
     const user = await this.prisma.user.findFirst({
       where: {
         documentTypeId: documentType.id,
-        documentNumber: dto.documentNumber,
+        documentNumber,
         active: true,
       },
       include: { role: true },
     });
-    if (!user) {
-      throw new UnauthorizedException("Credenciales inválidas");
-    }
+    if (!user) throw new UnauthorizedException("Credenciales inválidas");
 
     const passwordOk = await argon2.verify(user.passwordHash, dto.password);
-    if (!passwordOk) {
-      throw new UnauthorizedException("Credenciales inválidas");
-    }
+    if (!passwordOk) throw new UnauthorizedException("Credenciales inválidas");
 
     return this.issueTokens(
       {
@@ -102,9 +105,7 @@ export class AuthService {
       where: { id: payload.sub },
       include: { role: true },
     });
-    if (!user || !user.active) {
-      throw new UnauthorizedException("Usuario inactivo");
-    }
+    if (!user || !user.active) throw new UnauthorizedException("Usuario inactivo");
 
     await this.prisma.session.update({
       where: { id: session.id },
@@ -134,7 +135,7 @@ export class AuthService {
         data: { revokedAt: new Date() },
       });
     } catch {
-      // best-effort: silently ignore malformed tokens
+      // best-effort
     }
   }
 
@@ -154,11 +155,30 @@ export class AuthService {
       documentType: { code: user.documentType.code, name: user.documentType.name },
       documentNumber: user.documentNumber,
       firstName: user.firstName,
-      lastName: user.lastName,
+      lastNamePaternal: user.lastNamePaternal,
+      lastNameMaternal: user.lastNameMaternal,
       role: { code: user.role.code, name: user.role.name },
       clinic: { id: user.clinic.id, name: user.clinic.name },
       branch: user.branch ? { id: user.branch.id, name: user.branch.name } : null,
+      mustChangePassword: user.mustChangePassword,
     };
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto): Promise<void> {
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException("La nueva contraseña debe ser distinta");
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !user.active) throw new UnauthorizedException("Usuario inactivo");
+
+    const ok = await argon2.verify(user.passwordHash, dto.currentPassword);
+    if (!ok) throw new UnauthorizedException("Contraseña actual incorrecta");
+
+    const passwordHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash, mustChangePassword: false },
+    });
   }
 
   private async issueTokens(

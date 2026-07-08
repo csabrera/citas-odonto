@@ -21,6 +21,7 @@ async function fetchMe(): Promise<MeResponse> {
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const me = await fetchMe();
+  if (me.mustChangePassword) redirect("/cambiar-password");
 
   return (
     <div className="min-h-screen bg-background">
@@ -36,12 +37,27 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <Link href="/panel" className="hover:text-foreground transition-colors">
               Panel
             </Link>
+            {me.role.code === "ADMIN" && (
+              <Link
+                href="/configuracion/usuarios"
+                className="hover:text-foreground transition-colors"
+              >
+                Usuarios
+              </Link>
+            )}
             <span className="text-foreground/70">
-              {me.firstName} {me.lastName}{" "}
+              {me.firstName} {me.lastNamePaternal}{" "}
               <span className="ml-1 rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">
                 {me.role.code}
               </span>
             </span>
+            <Link
+              href="/cambiar-password"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              title="Cambiar mi contraseña"
+            >
+              Clave
+            </Link>
             <form action={logoutAction}>
               <button
                 type="submit"

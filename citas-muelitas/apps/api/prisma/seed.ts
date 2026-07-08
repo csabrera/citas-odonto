@@ -76,8 +76,10 @@ async function main() {
       passwordHash,
       roleId: adminRole.id,
       firstName: process.env.SEED_ADMIN_FIRST_NAME ?? "Admin",
-      lastName: process.env.SEED_ADMIN_LAST_NAME ?? "Demo",
+      lastNamePaternal: process.env.SEED_ADMIN_LAST_NAME_PATERNAL ?? "Demo",
+      lastNameMaternal: process.env.SEED_ADMIN_LAST_NAME_MATERNAL ?? null,
       email: "admin@muelitas.local",
+      mustChangePassword: false,
     },
   });
 

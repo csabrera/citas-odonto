@@ -1,25 +1,26 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
 import type { DocumentTypeDto } from "@muelitas/shared-types";
+import {
+  getDocumentFormat,
+  validateDocumentNumber,
+} from "@muelitas/shared-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { registerAlphaNumeric, registerNumeric } from "@/lib/form-utils";
 import { loginAction } from "./actions";
 
 const schema = z.object({
   documentTypeCode: z.string().min(1, "Selecciona un tipo de documento"),
-  documentNumber: z
-    .string()
-    .min(4, "Mínimo 4 caracteres")
-    .max(20, "Máximo 20 caracteres")
-    .regex(/^[A-Za-z0-9-]+$/, "Solo letras, números y guiones"),
+  documentNumber: z.string().min(1, "Requerido"),
   password: z.string().min(6, "Mínimo 6 caracteres"),
 });
 
@@ -37,6 +38,9 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
   const {
     register,
     handleSubmit,
+    watch,
+    setValue,
+    setError,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -47,11 +51,28 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
     },
   });
 
+  const documentTypeCode = watch("documentTypeCode");
+  const format = useMemo(() => getDocumentFormat(documentTypeCode), [documentTypeCode]);
+  const docRegister =
+    format.inputMode === "numeric"
+      ? registerNumeric(register, "documentNumber", format.maxLength)
+      : registerAlphaNumeric(register, "documentNumber", format.maxLength);
+
   const onSubmit = handleSubmit((values) => {
     setServerError(null);
+    const check = validateDocumentNumber(values.documentTypeCode, values.documentNumber);
+    if (!check.ok) {
+      setError("documentNumber", { message: check.message });
+      return;
+    }
+    setValue("documentNumber", check.normalized);
     startTransition(async () => {
-      const result = await loginAction(values);
-      if (!result.ok && result.message) setServerError(result.message);
+      const result = await loginAction({
+        documentTypeCode: values.documentTypeCode,
+        documentNumber: check.normalized,
+        password: values.password,
+      });
+      if (result && !result.ok) setServerError(result.message ?? "No se pudo iniciar sesión.");
     });
   });
 
@@ -67,7 +88,13 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
       <div className="grid grid-cols-[minmax(0,140px)_1fr] gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="documentTypeCode">Tipo</Label>
-          <Select id="documentTypeCode" {...register("documentTypeCode")} disabled={isPending}>
+          <Select
+            id="documentTypeCode"
+            {...register("documentTypeCode", {
+              onChange: () => setValue("documentNumber", ""),
+            })}
+            disabled={isPending}
+          >
             {documentTypes.map((t) => (
               <option key={t.code} value={t.code}>
                 {t.code}
@@ -80,11 +107,13 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
           <Input
             id="documentNumber"
             autoComplete="username"
-            inputMode="numeric"
-            placeholder="12345678"
+            inputMode={format.inputMode}
+            maxLength={format.maxLength}
+            placeholder={format.example || "Número"}
             aria-invalid={errors.documentNumber ? "true" : "false"}
             disabled={isPending}
-            {...register("documentNumber")}
+            className="tabular-nums"
+            {...docRegister}
           />
           {errors.documentNumber && (
             <p className="text-xs text-destructive">{errors.documentNumber.message}</p>

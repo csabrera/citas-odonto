@@ -1,0 +1,49 @@
+import {
+  IsBoolean,
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from "class-validator";
+
+export class UpdateUserDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  firstName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(80)
+  lastNamePaternal?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  lastNameMaternal?: string | null;
+
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(120)
+  email?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MinLength(2)
+  @MaxLength(20)
+  @Matches(/^[A-Z0-9_-]+$/)
+  roleCode?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  branchId?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+}

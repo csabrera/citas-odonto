@@ -12,6 +12,7 @@ import type { LoginResponse, MeResponse } from "@muelitas/shared-types";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { RefreshDto } from "./dto/refresh.dto";
+import { ChangePasswordDto } from "./dto/change-password.dto";
 import { Public } from "../common/decorators/public.decorator";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import type { AuthenticatedUser } from "../common/types/authenticated-request";
@@ -50,5 +51,14 @@ export class AuthController {
   @Get("me")
   me(@CurrentUser() user: AuthenticatedUser): Promise<MeResponse> {
     return this.authService.me(user.sub);
+  }
+
+  @Post("change-password")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto
+  ): Promise<void> {
+    await this.authService.changePassword(user.sub, dto);
   }
 }

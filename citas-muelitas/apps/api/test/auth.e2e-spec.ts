@@ -80,6 +80,8 @@ describe("Auth (e2e)", () => {
     expect(me.body.role.code).toBe("ADMIN");
     expect(me.body.documentType.code).toBe(ADMIN_DOC_TYPE);
     expect(me.body.documentNumber).toBe(ADMIN_DOC_NUMBER);
+    expect(me.body.lastNamePaternal).toBeDefined();
+    expect(typeof me.body.mustChangePassword).toBe("boolean");
 
     const refresh = await request(app.getHttpServer())
       .post("/auth/refresh")

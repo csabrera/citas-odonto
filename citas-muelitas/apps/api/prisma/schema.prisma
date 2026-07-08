@@ -58,19 +58,21 @@ model Role {
 }
 
 model User {
-  id             String   @id @default(cuid())
-  clinicId       String
-  branchId       String?
-  documentTypeId String
-  documentNumber String
-  passwordHash   String
-  roleId         String
-  firstName      String
-  lastName       String
-  email          String?
-  active         Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  clinicId           String
+  branchId           String?
+  documentTypeId     String
+  documentNumber     String
+  passwordHash       String
+  roleId             String
+  firstName          String
+  lastNamePaternal   String
+  lastNameMaternal   String?
+  email              String?
+  active             Boolean  @default(true)
+  mustChangePassword Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   clinic       Clinic       @relation(fields: [clinicId], references: [id])
   branch       Branch?      @relation(fields: [branchId], references: [id])
