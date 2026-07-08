@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Clinic {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches Branch[]
+  users    User[]
+
+  @@map("clinics")
+}
+
+model Branch {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  users  User[]
+
+  @@map("branches")
+}
+
+model DocumentType {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  users User[]
+
+  @@map("document_types")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  clinicId       String
+  branchId       String?
+  documentTypeId String
+  documentNumber String
+  passwordHash   String
+  roleId         String
+  firstName      String
+  lastName       String
+  email          String?
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  clinic       Clinic       @relation(fields: [clinicId], references: [id])
+  branch       Branch?      @relation(fields: [branchId], references: [id])
+  documentType DocumentType @relation(fields: [documentTypeId], references: [id])
+  role         Role         @relation(fields: [roleId], references: [id])
+  sessions     Session[]
+
+  @@unique([clinicId, documentTypeId, documentNumber], name: "user_document_unique")
+  @@index([clinicId])
+  @@index([branchId])
+  @@map("users")
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  refreshTokenHash String
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
