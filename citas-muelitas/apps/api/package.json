@@ -5,6 +5,9 @@
   "scripts": {
     "build": "nest build",
     "dev": "dotenv -e ../../.env -- nest start --watch",
+    "predev": "pnpm --filter @muelitas/shared-types build",
+    "prebuild": "pnpm --filter @muelitas/shared-types build",
+    "pretest:e2e": "pnpm --filter @muelitas/shared-types build",
     "start:prod": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
