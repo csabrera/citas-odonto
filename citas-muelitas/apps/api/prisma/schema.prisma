@@ -15,6 +15,7 @@ model Clinic {
 
   branches Branch[]
   users    User[]
+  patients Patient[]
 
   @@map("clinics")
 }
@@ -40,7 +41,8 @@ model DocumentType {
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 
-  users User[]
+  users    User[]
+  patients Patient[]
 
   @@map("document_types")
 }
@@ -79,11 +81,43 @@ model User {
   documentType DocumentType @relation(fields: [documentTypeId], references: [id])
   role         Role         @relation(fields: [roleId], references: [id])
   sessions     Session[]
+  patientsCreated Patient[] @relation("PatientCreatedBy")
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "user_document_unique")
   @@index([clinicId])
   @@index([branchId])
   @@map("users")
+}
+
+model Patient {
+  id                     String    @id @default(cuid())
+  clinicId               String
+  documentTypeId         String
+  documentNumber         String
+  firstName              String
+  lastNamePaternal       String
+  lastNameMaternal       String?
+  birthDate              DateTime?
+  gender                 String?
+  phone                  String?
+  email                  String?
+  address                String?
+  emergencyContactName   String?
+  emergencyContactPhone  String?
+  notes                  String?
+  active                 Boolean   @default(true)
+  createdById            String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  clinic       Clinic       @relation(fields: [clinicId], references: [id])
+  documentType DocumentType @relation(fields: [documentTypeId], references: [id])
+  createdBy    User?        @relation("PatientCreatedBy", fields: [createdById], references: [id])
+
+  @@unique([clinicId, documentTypeId, documentNumber], name: "patient_document_unique")
+  @@index([clinicId])
+  @@index([lastNamePaternal])
+  @@map("patients")
 }
 
 model Session {
