@@ -4,6 +4,7 @@ import type { MeResponse } from "@muelitas/shared-types";
 import { api, ApiError } from "@/lib/api";
 import { readAccessToken, clearSessionCookies } from "@/lib/session";
 import { navFor } from "@/lib/nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { logoutAction } from "./actions";
 
 async function fetchMe(): Promise<MeResponse> {
@@ -58,6 +59,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             >
               Clave
             </Link>
+            <ThemeToggle />
             <form action={logoutAction}>
               <button
                 type="submit"

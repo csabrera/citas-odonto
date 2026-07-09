@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { toast } from "sonner";
 import { Loader2, Pencil, Plus, Save } from "lucide-react";
 import type {
   ServiceCategoryDto,
@@ -99,6 +100,7 @@ export function NewServiceButton({
         setServerError(result.message ?? "Error.");
         return;
       }
+      toast.success("Servicio creado");
       reset(defaultValues);
       setOpen(false);
       router.refresh();
@@ -263,7 +265,8 @@ export function EditServiceButton({
         basePrice: values.basePrice,
       });
       if (result.ok) {
-        setFeedback({ ok: true, message: "Actualizado." });
+        toast.success("Servicio actualizado");
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });
@@ -276,10 +279,8 @@ export function EditServiceButton({
     startTransition(async () => {
       const result = await updateServiceAction(service.id, { active: !service.active });
       if (result.ok) {
-        setFeedback({
-          ok: true,
-          message: service.active ? "Servicio desactivado." : "Servicio reactivado.",
-        });
+        toast.success(service.active ? "Servicio desactivado" : "Servicio reactivado");
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { toast } from "sonner";
 import { Loader2, Pencil, Plus, Save, ShieldCheck, ShieldOff } from "lucide-react";
 import type { BranchSummaryDto } from "@muelitas/shared-types";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,7 @@ export function NewBranchButton() {
         setServerError(result.message ?? "Error.");
         return;
       }
+      toast.success("Sede creada");
       reset();
       setOpen(false);
       router.refresh();
@@ -201,7 +203,8 @@ export function EditBranchButton({ branch }: { branch: BranchSummaryDto }) {
         phone: values.phone ? values.phone.trim() : null,
       });
       if (result.ok) {
-        setFeedback({ ok: true, message: "Actualizada." });
+        toast.success("Sede actualizada");
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });
@@ -214,10 +217,8 @@ export function EditBranchButton({ branch }: { branch: BranchSummaryDto }) {
     startTransition(async () => {
       const result = await updateBranchAction(branch.id, { active: !branch.active });
       if (result.ok) {
-        setFeedback({
-          ok: true,
-          message: branch.active ? "Desactivada." : "Reactivada.",
-        });
+        toast.success(branch.active ? "Sede desactivada" : "Sede reactivada");
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });

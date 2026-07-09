@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { toast } from "sonner";
 import { Loader2, Pencil, Save, UserPlus } from "lucide-react";
 import type {
   CreatePatientRequest,
@@ -168,6 +169,7 @@ export function NewPatientButton({
         setServerError(result.message ?? "Error al crear el paciente.");
         return;
       }
+      toast.success("Paciente registrado");
       reset(defaultValues);
       setOpen(false);
       router.refresh();
@@ -419,7 +421,8 @@ export function EditPatientButton({
     startTransition(async () => {
       const result = await updatePatientAction(patient.id, payload);
       if (result.ok) {
-        setFeedback({ ok: true, message: "Datos actualizados." });
+        toast.success("Paciente actualizado");
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });

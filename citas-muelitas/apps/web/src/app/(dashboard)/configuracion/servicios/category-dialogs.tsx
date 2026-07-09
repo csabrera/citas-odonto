@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { toast } from "sonner";
 import { Loader2, Pencil, Plus, Save, ShieldCheck, ShieldOff } from "lucide-react";
 import type { ServiceCategoryDto } from "@muelitas/shared-types";
 import { Button } from "@/components/ui/button";
@@ -58,6 +59,7 @@ export function NewCategoryButton() {
         setServerError(result.message ?? "Error.");
         return;
       }
+      toast.success("Categoría creada");
       reset();
       setOpen(false);
       router.refresh();
@@ -157,7 +159,8 @@ export function EditCategoryButton({ category }: { category: ServiceCategoryDto 
     startTransition(async () => {
       const result = await updateCategoryAction(category.id, { name: values.name.trim() });
       if (result.ok) {
-        setFeedback({ ok: true, message: "Actualizado." });
+        toast.success("Categoría actualizada");
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });
@@ -170,10 +173,8 @@ export function EditCategoryButton({ category }: { category: ServiceCategoryDto 
     startTransition(async () => {
       const result = await updateCategoryAction(category.id, { active: !category.active });
       if (result.ok) {
-        setFeedback({
-          ok: true,
-          message: category.active ? "Desactivada." : "Reactivada.",
-        });
+        toast.success(category.active ? "Categoría desactivada" : "Categoría reactivada");
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });

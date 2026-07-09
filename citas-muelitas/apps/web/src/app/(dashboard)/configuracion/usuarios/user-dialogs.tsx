@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { toast } from "sonner";
 import { Loader2, Pencil, Save, UserPlus, KeyRound, ShieldOff, ShieldCheck } from "lucide-react";
 import type {
   BranchDto,
@@ -152,6 +153,7 @@ export function NewUserButton({
         setServerError(result.message ?? "Error al crear el usuario.");
         return;
       }
+      toast.success("Usuario creado");
       reset(defaultValues);
       setOpen(false);
       router.refresh();
@@ -366,7 +368,8 @@ export function EditUserButton({
     startTransition(async () => {
       const result = await updateUserAction(user.id, payload);
       if (result.ok) {
-        setFeedback({ ok: true, message: "Datos actualizados." });
+        toast.success("Datos actualizados");
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });
@@ -379,10 +382,8 @@ export function EditUserButton({
     startTransition(async () => {
       const result = await updateUserAction(user.id, { active: !user.active });
       if (result.ok) {
-        setFeedback({
-          ok: true,
-          message: user.active ? "Usuario desactivado." : "Usuario reactivado.",
-        });
+        toast.success(user.active ? "Usuario desactivado" : "Usuario reactivado");
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });
@@ -395,13 +396,13 @@ export function EditUserButton({
     startTransition(async () => {
       const result = await resetPasswordAction(user.id);
       if (result.ok) {
-        setFeedback({
-          ok: true,
-          message: `Contraseña reseteada al documento (${normalizeDocumentNumber(
+        toast.success(
+          `Clave reseteada al documento ${normalizeDocumentNumber(
             user.documentType.code,
             user.documentNumber
-          )}). Se cerraron sus sesiones activas.`,
-        });
+          )}. Sesiones cerradas.`
+        );
+        setOpen(false);
         router.refresh();
       } else {
         setFeedback({ ok: false, message: result.message ?? "Error." });
