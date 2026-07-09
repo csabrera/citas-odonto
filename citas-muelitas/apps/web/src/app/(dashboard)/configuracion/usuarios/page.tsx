@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type {
   BranchDto,
   DocumentTypeDto,
@@ -26,12 +27,14 @@ async function fetchData(params: SearchParams) {
   if (params.search) qs.set("search", params.search);
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
 
-  const [users, roles, branches, documentTypes, me] = await Promise.all([
+  const me = await apiWithSession<MeResponse>("/auth/me");
+  if (me.role.code !== "ADMIN") redirect("/panel");
+
+  const [users, roles, branches, documentTypes] = await Promise.all([
     apiWithSession<UserSummaryDto[]>(`/users${suffix}`),
     apiWithSession<RoleDto[]>("/catalogs/roles"),
     apiWithSession<BranchDto[]>("/catalogs/branches"),
     api<DocumentTypeDto[]>("/catalogs/document-types"),
-    apiWithSession<MeResponse>("/auth/me"),
   ]);
   return { users, roles, branches, documentTypes, me };
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { MeResponse } from "@muelitas/shared-types";
 import { api, ApiError } from "@/lib/api";
 import { readAccessToken, clearSessionCookies } from "@/lib/session";
+import { navFor } from "@/lib/nav";
 import { logoutAction } from "./actions";
 
 async function fetchMe(): Promise<MeResponse> {
@@ -22,6 +23,7 @@ async function fetchMe(): Promise<MeResponse> {
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const me = await fetchMe();
   if (me.mustChangePassword) redirect("/cambiar-password");
+  const links = navFor(me.role.code);
 
   return (
     <div className="min-h-screen bg-background">
@@ -34,17 +36,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <span className="tracking-tight">Muelitas</span>
           </Link>
           <nav className="flex items-center gap-6 text-sm text-muted-foreground">
-            <Link href="/panel" className="hover:text-foreground transition-colors">
-              Panel
-            </Link>
-            {me.role.code === "ADMIN" && (
+            {links.map((link) => (
               <Link
-                href="/configuracion/usuarios"
+                key={link.href}
+                href={link.href}
                 className="hover:text-foreground transition-colors"
               >
-                Usuarios
+                {link.label}
               </Link>
-            )}
+            ))}
             <span className="text-foreground/70">
               {me.firstName} {me.lastNamePaternal}{" "}
               <span className="ml-1 rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">

@@ -21,13 +21,21 @@ async function main() {
   const roles = [
     { code: "ADMIN", name: "Administrador", description: "Acceso total al sistema" },
     { code: "DENTISTA", name: "Dentista", description: "Personal clínico odontológico" },
-    { code: "RECEPCION", name: "Recepción", description: "Alta de pacientes y agenda" },
-    { code: "ASISTENTE", name: "Asistente", description: "Apoyo al flujo de atención" },
+    {
+      code: "RECEPCION",
+      name: "Recepción",
+      description: "Agenda de citas y check-in de atenciones",
+    },
+    {
+      code: "ASISTENTE",
+      name: "Asistente",
+      description: "Triaje y preparación del flujo de atención",
+    },
   ];
   for (const r of roles) {
     await prisma.role.upsert({
       where: { code: r.code },
-      update: {},
+      update: { name: r.name, description: r.description },
       create: r,
     });
   }

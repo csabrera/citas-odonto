@@ -2,6 +2,7 @@ import { Controller, Get } from "@nestjs/common";
 import type { BranchDto, DocumentTypeDto, RoleDto } from "@muelitas/shared-types";
 import { PrismaService } from "../prisma/prisma.service";
 import { Public } from "../common/decorators/public.decorator";
+import { Roles } from "../common/decorators/roles.decorator";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import type { AuthenticatedUser } from "../common/types/authenticated-request";
 
@@ -19,6 +20,7 @@ export class CatalogsController {
     return types.map((t) => ({ id: t.id, code: t.code, name: t.name }));
   }
 
+  @Roles("ADMIN")
   @Get("roles")
   async listRoles(): Promise<RoleDto[]> {
     const roles = await this.prisma.role.findMany({ orderBy: { code: "asc" } });
