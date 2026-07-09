@@ -21,6 +21,7 @@ model Clinic {
   appointments      Appointment[]
   medicalHistory    MedicalHistory[]
   allergies         Allergy[]
+  dentistSchedules  DentistSchedule[]
 
   @@map("clinics")
 }
@@ -35,10 +36,11 @@ model Branch {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  clinic       Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   users        User[]
   appointments Appointment[]
-  patients     Patient[]     @relation("PatientBranch")
+  patients     Patient[]         @relation("PatientBranch")
+  schedules    DentistSchedule[]
 
   @@unique([clinicId, name], name: "branch_name_unique")
   @@index([clinicId])
@@ -99,6 +101,7 @@ model User {
   medicalHistoryAuthored MedicalHistory[] @relation("MHAuthor")
   medicalHistoryVoided   MedicalHistory[] @relation("MHVoider")
   allergiesCreated       Allergy[]        @relation("AllergyCreatedBy")
+  schedules              DentistSchedule[]
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "user_document_unique")
   @@index([clinicId])
@@ -253,6 +256,28 @@ model Allergy {
   @@index([patientId])
   @@index([clinicId])
   @@map("allergies")
+}
+
+model DentistSchedule {
+  id        String   @id @default(cuid())
+  clinicId  String
+  dentistId String
+  branchId  String
+  weekday   Int      // 1=Mon, 7=Sun
+  startTime String   // "09:00"
+  endTime   String   // "13:00"
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clinic  Clinic @relation(fields: [clinicId], references: [id])
+  dentist User   @relation(fields: [dentistId], references: [id], onDelete: Cascade)
+  branch  Branch @relation(fields: [branchId], references: [id])
+
+  @@index([dentistId, weekday])
+  @@index([branchId, weekday])
+  @@index([clinicId])
+  @@map("dentist_schedules")
 }
 
 model Appointment {

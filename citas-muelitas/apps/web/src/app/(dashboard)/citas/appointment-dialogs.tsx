@@ -141,8 +141,19 @@ export function NewAppointmentButton({
   branches,
   services,
   specialties,
-}: CommonProps) {
-  const [open, setOpen] = useState(false);
+  defaultOpen = false,
+  onOpenChange,
+  initialDentistId,
+  initialDate,
+  initialTime,
+}: CommonProps & {
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  initialDentistId?: string;
+  initialDate?: string;
+  initialTime?: string;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
   const [patientQuery, setPatientQuery] = useState("");
@@ -158,15 +169,15 @@ export function NewAppointmentButton({
     () => ({
       patientId: "",
       specialtyId: "",
-      dentistId: "",
+      dentistId: initialDentistId ?? "",
       branchId: activeBranches[0]?.id ?? "",
       serviceId: "",
-      date: todayIso(),
-      time: "09:00",
+      date: initialDate ?? todayIso(),
+      time: initialTime ?? "09:00",
       durationMinutes: 30,
       notes: "",
     }),
-    [activeBranches]
+    [activeBranches, initialDentistId, initialDate, initialTime]
   );
 
   const {
@@ -252,15 +263,18 @@ export function NewAppointmentButton({
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
+        onOpenChange?.(next);
         if (!next) resetAll();
       }}
     >
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Nueva cita
-        </Button>
-      </DialogTrigger>
+      {!defaultOpen && (
+        <DialogTrigger asChild>
+          <Button>
+            <Plus className="mr-2 h-4 w-4" />
+            Nueva cita
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent size="lg" {...blockOutsideClose} onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Nueva cita</DialogTitle>

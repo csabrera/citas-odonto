@@ -12,6 +12,7 @@ import { apiWithSession } from "@/lib/server-api";
 import { Card, CardContent } from "@/components/ui/card";
 import { EditCollaboratorButton } from "./collaborator-dialog";
 import { NewCollaboratorButton } from "./new-collaborator-dialog";
+import { ScheduleButton } from "./schedules-dialog";
 
 export const dynamic = "force-dynamic";
 
@@ -227,11 +228,14 @@ export default async function CollaboratorsPage({
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <EditCollaboratorButton
-                      collaborator={c}
-                      specialties={specialties}
-                      branches={branches}
-                    />
+                    <div className="flex flex-wrap justify-end gap-3">
+                      <ScheduleButton collaborator={c} branches={branches} />
+                      <EditCollaboratorButton
+                        collaborator={c}
+                        specialties={specialties}
+                        branches={branches}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}

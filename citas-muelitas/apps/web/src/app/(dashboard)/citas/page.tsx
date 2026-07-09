@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { CalendarClock, List } from "lucide-react";
 import type {
   AppointmentStatus,
   AppointmentSummaryDto,
   BranchDto,
+  DentistScheduleDto,
   MeResponse,
   ServiceSummaryDto,
   SpecialtyDto,
@@ -10,9 +12,10 @@ import type {
 } from "@muelitas/shared-types";
 import { APPOINTMENT_STATUS_LABELS } from "@muelitas/shared-types";
 import { apiWithSession } from "@/lib/server-api";
-import { api } from "@/lib/api";
 import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { EditAppointmentButton, NewAppointmentButton } from "./appointment-dialogs";
+import { CalendarView } from "./calendar-view";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +24,7 @@ interface SearchParams {
   dentistId?: string;
   branchId?: string;
   status?: string;
+  view?: string;
 }
 
 function todayIso(): string {
@@ -38,7 +42,7 @@ async function fetchData(params: SearchParams) {
   if (params.branchId) qs.set("branchId", params.branchId);
   if (params.status) qs.set("status", params.status);
 
-  const [appointments, dentists, branches, services, specialties, me] = await Promise.all([
+  const [appointments, dentistsAll, branches, services, specialties, me] = await Promise.all([
     apiWithSession<AppointmentSummaryDto[]>(`/appointments?${qs.toString()}`),
     apiWithSession<UserSummaryDto[]>("/users?roleCode=DENTISTA&active=true"),
     apiWithSession<BranchDto[]>("/catalogs/branches"),
@@ -46,7 +50,35 @@ async function fetchData(params: SearchParams) {
     apiWithSession<SpecialtyDto[]>("/catalogs/specialties"),
     apiWithSession<MeResponse>("/auth/me"),
   ]);
-  return { appointments, dentists, branches, services, specialties, me, dateFilter };
+
+  const dentistsInCalendar = params.dentistId
+    ? dentistsAll.filter((d) => d.id === params.dentistId)
+    : dentistsAll;
+
+  const schedulesByDentist: Record<string, DentistScheduleDto[]> = {};
+  await Promise.all(
+    dentistsInCalendar.map(async (d) => {
+      try {
+        schedulesByDentist[d.id] = await apiWithSession<DentistScheduleDto[]>(
+          `/users/${d.id}/schedules`
+        );
+      } catch {
+        schedulesByDentist[d.id] = [];
+      }
+    })
+  );
+
+  return {
+    appointments,
+    dentists: dentistsAll,
+    dentistsInCalendar,
+    branches,
+    services,
+    specialties,
+    schedulesByDentist,
+    me,
+    dateFilter,
+  };
 }
 
 const statusStyle: Record<AppointmentStatus, string> = {
@@ -63,9 +95,28 @@ export default async function AppointmentsPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const { appointments, dentists, branches, services, specialties, me, dateFilter } =
-    await fetchData(searchParams);
+  const {
+    appointments,
+    dentists,
+    dentistsInCalendar,
+    branches,
+    services,
+    specialties,
+    schedulesByDentist,
+    me,
+    dateFilter,
+  } = await fetchData(searchParams);
   const canBook = ["ADMIN", "RECEPCION", "ASISTENTE"].includes(me.role.code);
+  const view = searchParams.view === "calendar" ? "calendar" : "list";
+  const baseQs = new URLSearchParams();
+  if (searchParams.date) baseQs.set("date", searchParams.date);
+  if (searchParams.dentistId) baseQs.set("dentistId", searchParams.dentistId);
+  if (searchParams.branchId) baseQs.set("branchId", searchParams.branchId);
+  if (searchParams.status) baseQs.set("status", searchParams.status);
+  const listHref = `/citas${baseQs.toString() ? `?${baseQs.toString()}` : ""}`;
+  const calendarQs = new URLSearchParams(baseQs);
+  calendarQs.set("view", "calendar");
+  const calendarHref = `/citas?${calendarQs.toString()}`;
 
   return (
     <div className="space-y-6">
@@ -82,14 +133,42 @@ export default async function AppointmentsPage({
             })}
           </p>
         </div>
-        {canBook && (
-          <NewAppointmentButton
-            dentists={dentists}
-            branches={branches}
-            services={services}
-            specialties={specialties}
-          />
-        )}
+        <div className="flex items-center gap-3">
+          <div className="inline-flex rounded-lg border border-border/60 bg-card p-1 text-sm">
+            <Link
+              href={listHref}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition-colors",
+                view === "list"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <List className="h-3.5 w-3.5" />
+              Lista
+            </Link>
+            <Link
+              href={calendarHref}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition-colors",
+                view === "calendar"
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <CalendarClock className="h-3.5 w-3.5" />
+              Calendario
+            </Link>
+          </div>
+          {canBook && (
+            <NewAppointmentButton
+              dentists={dentists}
+              branches={branches}
+              services={services}
+              specialties={specialties}
+            />
+          )}
+        </div>
       </div>
 
       <form className="flex flex-wrap items-end gap-3">
@@ -170,6 +249,20 @@ export default async function AppointmentsPage({
         </Link>
       </form>
 
+      {view === "calendar" ? (
+        <CalendarView
+          date={dateFilter}
+          appointments={appointments}
+          dentists={dentistsInCalendar}
+          schedulesByDentist={schedulesByDentist}
+          branches={branches}
+          services={services}
+          specialties={specialties}
+          currentUserId={me.id}
+          currentRoleCode={me.role.code}
+          canBook={canBook}
+        />
+      ) : (
       <Card>
         <CardContent className="p-0">
           <table className="w-full text-sm">
@@ -244,6 +337,7 @@ export default async function AppointmentsPage({
           </table>
         </CardContent>
       </Card>
+      )}
     </div>
   );
 }

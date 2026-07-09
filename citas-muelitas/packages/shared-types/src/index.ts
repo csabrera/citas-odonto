@@ -6,6 +6,7 @@ export * from "./clinical";
 export * from "./dashboard";
 export * from "./document-format";
 export * from "./patients";
+export * from "./schedules";
 export * from "./services";
 export * from "./specialties";
 export * from "./users";
