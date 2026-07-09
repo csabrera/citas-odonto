@@ -1,5 +1,10 @@
 import { Controller, Get } from "@nestjs/common";
-import type { BranchDto, DocumentTypeDto, RoleDto } from "@muelitas/shared-types";
+import type {
+  BranchDto,
+  DocumentTypeDto,
+  RoleDto,
+  SpecialtyDto,
+} from "@muelitas/shared-types";
 import { PrismaService } from "../prisma/prisma.service";
 import { Public } from "../common/decorators/public.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
@@ -29,6 +34,21 @@ export class CatalogsController {
       code: r.code,
       name: r.name,
       description: r.description,
+    }));
+  }
+
+  @Get("specialties")
+  async listSpecialties(): Promise<SpecialtyDto[]> {
+    const rows = await this.prisma.specialty.findMany({
+      where: { active: true },
+      orderBy: { name: "asc" },
+    });
+    return rows.map((s) => ({
+      id: s.id,
+      code: s.code,
+      name: s.name,
+      description: s.description,
+      active: s.active,
     }));
   }
 

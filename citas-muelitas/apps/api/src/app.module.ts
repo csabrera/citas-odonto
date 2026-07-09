@@ -11,6 +11,7 @@ import { PatientsModule } from "./patients/patients.module";
 import { ServicesModule } from "./services/services.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { BranchesModule } from "./branches/branches.module";
+import { AppointmentsModule } from "./appointments/appointments.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 
@@ -28,6 +29,7 @@ import { RolesGuard } from "./common/guards/roles.guard";
     ServicesModule,
     DashboardModule,
     BranchesModule,
+    AppointmentsModule,
   ],
   controllers: [HealthController],
   providers: [

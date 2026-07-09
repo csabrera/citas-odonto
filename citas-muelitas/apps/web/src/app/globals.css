@@ -67,3 +67,33 @@
     @apply bg-background text-foreground antialiased;
   }
 }
+
+.rdp-muelitas {
+  --rdp-accent-color: hsl(var(--primary));
+  --rdp-accent-background-color: hsl(var(--primary));
+  --rdp-day_button-height: 2.25rem;
+  --rdp-day_button-width: 2.25rem;
+  --rdp-selected-border: none;
+  --rdp-day_button-border-radius: 0.5rem;
+  --rdp-focus-color: hsl(var(--ring));
+}
+
+.rdp-muelitas .rdp-caption_label {
+  text-transform: capitalize;
+  font-weight: 600;
+}
+
+.rdp-muelitas .rdp-selected .rdp-day_button {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.rdp-muelitas .rdp-today:not(.rdp-selected) .rdp-day_button {
+  font-weight: 600;
+  border: 1px solid hsl(var(--border));
+}
+
+.rdp-muelitas .rdp-day_button:hover:not([disabled]):not(.rdp-selected .rdp-day_button) {
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}

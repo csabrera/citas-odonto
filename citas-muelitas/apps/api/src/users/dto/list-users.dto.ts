@@ -26,6 +26,11 @@ export class ListUsersQueryDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(40)
+  specialtyId?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(80)
   search?: string;
 }

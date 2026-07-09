@@ -9,6 +9,12 @@ export class DashboardService {
   async kpis(clinicId: string): Promise<DashboardKpisDto> {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const todayStart = new Date(now);
+    todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date(todayStart);
+    todayEnd.setDate(todayEnd.getDate() + 1);
+    const in7DaysEnd = new Date(todayStart);
+    in7DaysEnd.setDate(in7DaysEnd.getDate() + 7);
     const todayMonth = now.getMonth() + 1;
     const todayDay = now.getDate();
 
@@ -22,6 +28,8 @@ export class DashboardService {
       servicesByCategory,
       pendingPwd,
       birthdayPatients,
+      appointmentsTodayByStatus,
+      upcomingAppointments,
     ] = await Promise.all([
       this.prisma.patient.count({ where: { clinicId } }),
       this.prisma.patient.count({ where: { clinicId, active: true } }),
@@ -64,6 +72,18 @@ export class DashboardService {
         todayMonth,
         todayDay
       ),
+      this.prisma.appointment.groupBy({
+        by: ["status"],
+        where: { clinicId, startsAt: { gte: todayStart, lt: todayEnd } },
+        _count: { _all: true },
+      }),
+      this.prisma.appointment.count({
+        where: {
+          clinicId,
+          status: { in: ["SCHEDULED", "CONFIRMED"] },
+          startsAt: { gte: todayStart, lt: in7DaysEnd },
+        },
+      }),
     ]);
 
     const roles = staffByRole.length
@@ -120,6 +140,13 @@ export class DashboardService {
             (v): v is { id: string; code: string; name: string; count: number } => v !== null
           )
           .sort((a, b) => b.count - a.count),
+      },
+      appointments: {
+        todayTotal: appointmentsTodayByStatus.reduce((sum, row) => sum + row._count._all, 0),
+        todayByStatus: Object.fromEntries(
+          appointmentsTodayByStatus.map((row) => [row.status, row._count._all])
+        ),
+        upcomingIn7Days: upcomingAppointments,
       },
       pending: {
         usersWithPasswordChangeDue: pendingPwd,

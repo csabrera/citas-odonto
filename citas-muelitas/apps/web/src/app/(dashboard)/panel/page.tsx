@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Cake, Users, Stethoscope, ClipboardList, KeyRound, ArrowUpRight } from "lucide-react";
+import { Cake, Calendar, Users, Stethoscope, ClipboardList, KeyRound, ArrowUpRight } from "lucide-react";
 import type { DashboardKpisDto, MeResponse } from "@muelitas/shared-types";
 import { apiWithSession } from "@/lib/server-api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,16 +33,18 @@ export default async function PanelPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
+          icon={<Calendar className="h-4 w-4" />}
+          label="Citas hoy"
+          value={kpis.appointments.todayTotal}
+          hint={`${kpis.appointments.upcomingIn7Days} en los próximos 7 días`}
+          href="/citas"
+        />
+        <KpiCard
           icon={<Users className="h-4 w-4" />}
           label="Pacientes activos"
           value={kpis.patients.active}
           hint={`${kpis.patients.total} en total`}
-        />
-        <KpiCard
-          icon={<Users className="h-4 w-4" />}
-          label="Nuevos este mes"
-          value={kpis.patients.newThisMonth}
-          hint="Registrados desde el 1"
+          href="/pacientes"
         />
         <KpiCard
           icon={<Stethoscope className="h-4 w-4" />}
@@ -189,22 +191,37 @@ function KpiCard({
   label,
   value,
   hint,
+  href,
 }: {
   icon: React.ReactNode;
   label: string;
   value: number;
   hint: string;
+  href?: string;
 }) {
+  const inner = (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
+        <span className="text-muted-foreground">{icon}</span>
+      </div>
+      <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
+      <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{hint}</p>
+    </>
+  );
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="group rounded-xl border border-border/60 bg-card text-card-foreground shadow-sm p-5 transition-colors hover:border-primary/60 hover:bg-accent/30"
+      >
+        {inner}
+      </Link>
+    );
+  }
   return (
     <Card>
-      <CardContent className="p-5">
-        <div className="flex items-center justify-between">
-          <p className="text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
-          <span className="text-muted-foreground">{icon}</span>
-        </div>
-        <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
-        <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{hint}</p>
-      </CardContent>
+      <CardContent className="p-5">{inner}</CardContent>
     </Card>
   );
 }

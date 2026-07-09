@@ -18,6 +18,7 @@ model Clinic {
   patients          Patient[]
   serviceCategories ServiceCategory[]
   services          Service[]
+  appointments      Appointment[]
 
   @@map("clinics")
 }
@@ -32,8 +33,9 @@ model Branch {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  users  User[]
+  clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  users        User[]
+  appointments Appointment[]
 
   @@unique([clinicId, name], name: "branch_name_unique")
   @@index([clinicId])
@@ -87,12 +89,42 @@ model User {
   documentType DocumentType @relation(fields: [documentTypeId], references: [id])
   role         Role         @relation(fields: [roleId], references: [id])
   sessions     Session[]
-  patientsCreated Patient[] @relation("PatientCreatedBy")
+  patientsCreated       Patient[]     @relation("PatientCreatedBy")
+  dentistAppointments   Appointment[] @relation("AppointmentDentist")
+  createdAppointments   Appointment[] @relation("AppointmentCreatedBy")
+  specialties           UserSpecialty[]
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "user_document_unique")
   @@index([clinicId])
   @@index([branchId])
   @@map("users")
+}
+
+model Specialty {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users UserSpecialty[]
+
+  @@map("specialties")
+}
+
+model UserSpecialty {
+  userId      String
+  specialtyId String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty Specialty @relation(fields: [specialtyId], references: [id], onDelete: Cascade)
+
+  @@id([userId, specialtyId])
+  @@index([specialtyId])
+  @@map("user_specialties")
 }
 
 model ServiceCategory {
@@ -125,8 +157,9 @@ model Service {
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 
-  clinic   Clinic          @relation(fields: [clinicId], references: [id])
-  category ServiceCategory @relation(fields: [categoryId], references: [id])
+  clinic       Clinic          @relation(fields: [clinicId], references: [id])
+  category     ServiceCategory @relation(fields: [categoryId], references: [id])
+  appointments Appointment[]
 
   @@unique([clinicId, code], name: "service_code_unique")
   @@index([clinicId])
@@ -155,14 +188,46 @@ model Patient {
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 
-  clinic       Clinic       @relation(fields: [clinicId], references: [id])
-  documentType DocumentType @relation(fields: [documentTypeId], references: [id])
-  createdBy    User?        @relation("PatientCreatedBy", fields: [createdById], references: [id])
+  clinic       Clinic        @relation(fields: [clinicId], references: [id])
+  documentType DocumentType  @relation(fields: [documentTypeId], references: [id])
+  createdBy    User?         @relation("PatientCreatedBy", fields: [createdById], references: [id])
+  appointments Appointment[]
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "patient_document_unique")
   @@index([clinicId])
   @@index([lastNamePaternal])
   @@map("patients")
+}
+
+model Appointment {
+  id              String    @id @default(cuid())
+  clinicId        String
+  branchId        String
+  patientId       String
+  dentistId       String
+  serviceId       String?
+  startsAt        DateTime
+  endsAt          DateTime
+  durationMinutes Int
+  status          String    @default("SCHEDULED")
+  notes           String?
+  cancelReason    String?
+  createdById     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  clinic    Clinic   @relation(fields: [clinicId], references: [id])
+  branch    Branch   @relation(fields: [branchId], references: [id])
+  patient   Patient  @relation(fields: [patientId], references: [id])
+  dentist   User     @relation("AppointmentDentist", fields: [dentistId], references: [id])
+  service   Service? @relation(fields: [serviceId], references: [id])
+  createdBy User?    @relation("AppointmentCreatedBy", fields: [createdById], references: [id])
+
+  @@index([clinicId, startsAt])
+  @@index([dentistId, startsAt])
+  @@index([branchId, startsAt])
+  @@index([patientId])
+  @@map("appointments")
 }
 
 model Session {

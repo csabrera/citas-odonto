@@ -22,6 +22,7 @@ const USER_INCLUDE = {
   role: true,
   branch: true,
   clinic: true,
+  specialties: { include: { specialty: true } },
 } as const;
 
 type UserWithRelations = Prisma.UserGetPayload<{ include: typeof USER_INCLUDE }>;
@@ -35,6 +36,9 @@ export class UsersService {
     if (query.active !== undefined) where.active = query.active;
     if (query.roleCode) where.role = { code: query.roleCode };
     if (query.branchId) where.branchId = query.branchId;
+    if (query.specialtyId) {
+      where.specialties = { some: { specialtyId: query.specialtyId } };
+    }
     if (query.search) {
       const s = query.search.trim();
       where.OR = [
@@ -93,6 +97,8 @@ export class UsersService {
       throw new ConflictException("Ya existe un usuario con ese documento en la clínica");
     }
 
+    const specialtyIds = await this.validateSpecialtyIds(dto.specialtyIds ?? []);
+
     const initialPassword = documentNumber;
     const passwordHash = await argon2.hash(initialPassword, { type: argon2.argon2id });
     const user = await this.prisma.user.create({
@@ -109,6 +115,9 @@ export class UsersService {
         branchId: dto.branchId ?? null,
         active: dto.active ?? true,
         mustChangePassword: true,
+        specialties: specialtyIds.length
+          ? { create: specialtyIds.map((specialtyId) => ({ specialtyId })) }
+          : undefined,
       },
       include: USER_INCLUDE,
     });
@@ -168,10 +177,27 @@ export class UsersService {
       data.active = dto.active;
     }
 
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data,
-      include: USER_INCLUDE,
+    let specialtyIds: string[] | undefined;
+    if (dto.specialtyIds !== undefined) {
+      specialtyIds = await this.validateSpecialtyIds(dto.specialtyIds);
+    }
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const patched = await tx.user.update({
+        where: { id },
+        data,
+        include: USER_INCLUDE,
+      });
+      if (specialtyIds !== undefined) {
+        await tx.userSpecialty.deleteMany({ where: { userId: id } });
+        if (specialtyIds.length > 0) {
+          await tx.userSpecialty.createMany({
+            data: specialtyIds.map((specialtyId) => ({ userId: id, specialtyId })),
+          });
+        }
+        return tx.user.findUniqueOrThrow({ where: { id }, include: USER_INCLUDE });
+      }
+      return patched;
     });
 
     if (data.active === false || data.role) {
@@ -217,6 +243,19 @@ export class UsersService {
       throw new ForbiddenException("No puedes dejar la clínica sin ADMIN activo");
     }
   }
+
+  private async validateSpecialtyIds(ids: string[]): Promise<string[]> {
+    if (ids.length === 0) return [];
+    const unique = Array.from(new Set(ids));
+    const rows = await this.prisma.specialty.findMany({
+      where: { id: { in: unique }, active: true },
+      select: { id: true },
+    });
+    if (rows.length !== unique.length) {
+      throw new BadRequestException("Alguna especialidad enviada no es válida o está inactiva");
+    }
+    return unique;
+  }
 }
 
 function normalizeEmail(email: string | null | undefined): string | null {
@@ -247,6 +286,11 @@ function toSummary(user: UserWithRelations): UserSummaryDto {
     email: user.email,
     role: { code: user.role.code, name: user.role.name },
     branch: user.branch ? { id: user.branch.id, name: user.branch.name } : null,
+    specialties: user.specialties.map((us) => ({
+      id: us.specialty.id,
+      code: us.specialty.code,
+      name: us.specialty.name,
+    })),
     active: user.active,
     mustChangePassword: user.mustChangePassword,
     createdAt: user.createdAt.toISOString(),

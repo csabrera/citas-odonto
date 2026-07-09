@@ -32,6 +32,25 @@ async function main() {
       description: "Triaje y preparación del flujo de atención",
     },
   ];
+  const specialties = [
+    { code: "GENERAL", name: "Odontología General" },
+    { code: "ORTO", name: "Ortodoncia" },
+    { code: "ENDO", name: "Endodoncia" },
+    { code: "PERIO", name: "Periodoncia" },
+    { code: "CIRU_MAXI", name: "Cirugía Bucal y Maxilofacial" },
+    { code: "ODONTOPED", name: "Odontopediatría" },
+    { code: "REHAB", name: "Rehabilitación Oral" },
+    { code: "ESTE", name: "Estética Dental" },
+    { code: "IMPLANTO", name: "Implantología" },
+  ];
+  for (const s of specialties) {
+    await prisma.specialty.upsert({
+      where: { code: s.code },
+      update: { name: s.name },
+      create: s,
+    });
+  }
+
   for (const r of roles) {
     await prisma.role.upsert({
       where: { code: r.code },

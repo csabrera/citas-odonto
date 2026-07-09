@@ -20,6 +20,12 @@ export interface BirthdayPatientDto {
   age: number | null;
 }
 
+export interface AppointmentsSummary {
+  todayTotal: number;
+  todayByStatus: Record<string, number>;
+  upcomingIn7Days: number;
+}
+
 export interface DashboardKpisDto {
   patients: {
     total: number;
@@ -36,6 +42,7 @@ export interface DashboardKpisDto {
     totalActive: number;
     byCategory: CategoryBreakdownItem[];
   };
+  appointments: AppointmentsSummary;
   pending: {
     usersWithPasswordChangeDue: number;
   };

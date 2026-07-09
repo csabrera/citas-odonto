@@ -12,6 +12,12 @@ export interface BranchDto {
   active: boolean;
 }
 
+export interface UserSpecialtyDto {
+  id: string;
+  code: string;
+  name: string;
+}
+
 export interface UserSummaryDto {
   id: string;
   firstName: string;
@@ -22,6 +28,7 @@ export interface UserSummaryDto {
   email: string | null;
   role: { code: string; name: string };
   branch: { id: string; name: string } | null;
+  specialties: UserSpecialtyDto[];
   active: boolean;
   mustChangePassword: boolean;
   createdAt: string;
@@ -40,6 +47,7 @@ export interface CreateUserRequest {
   email?: string | null;
   roleCode: string;
   branchId?: string | null;
+  specialtyIds?: string[];
 }
 
 export interface UpdateUserRequest {
@@ -49,6 +57,7 @@ export interface UpdateUserRequest {
   email?: string | null;
   roleCode?: string;
   branchId?: string | null;
+  specialtyIds?: string[];
   active?: boolean;
 }
 
@@ -59,6 +68,7 @@ export interface ResetPasswordRequest {
 export interface UsersListQuery {
   roleCode?: string;
   branchId?: string;
+  specialtyId?: string;
   active?: boolean;
   search?: string;
 }

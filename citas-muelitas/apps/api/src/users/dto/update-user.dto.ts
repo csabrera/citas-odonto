@@ -1,4 +1,6 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsEmail,
   IsOptional,
@@ -42,6 +44,12 @@ export class UpdateUserDto {
   @IsString()
   @MaxLength(40)
   branchId?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  specialtyIds?: string[];
 
   @IsOptional()
   @IsBoolean()
