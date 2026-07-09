@@ -12,6 +12,9 @@ import { ServicesModule } from "./services/services.module";
 import { DashboardModule } from "./dashboard/dashboard.module";
 import { BranchesModule } from "./branches/branches.module";
 import { AppointmentsModule } from "./appointments/appointments.module";
+import { SpecialtiesModule } from "./specialties/specialties.module";
+import { MedicalHistoryModule } from "./medical-history/medical-history.module";
+import { AllergiesModule } from "./allergies/allergies.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 
@@ -30,6 +33,9 @@ import { RolesGuard } from "./common/guards/roles.guard";
     DashboardModule,
     BranchesModule,
     AppointmentsModule,
+    SpecialtiesModule,
+    MedicalHistoryModule,
+    AllergiesModule,
   ],
   controllers: [HealthController],
   providers: [

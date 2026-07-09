@@ -19,6 +19,8 @@ model Clinic {
   serviceCategories ServiceCategory[]
   services          Service[]
   appointments      Appointment[]
+  medicalHistory    MedicalHistory[]
+  allergies         Allergy[]
 
   @@map("clinics")
 }
@@ -90,10 +92,13 @@ model User {
   documentType DocumentType @relation(fields: [documentTypeId], references: [id])
   role         Role         @relation(fields: [roleId], references: [id])
   sessions     Session[]
-  patientsCreated       Patient[]     @relation("PatientCreatedBy")
-  dentistAppointments   Appointment[] @relation("AppointmentDentist")
-  createdAppointments   Appointment[] @relation("AppointmentCreatedBy")
+  patientsCreated       Patient[]        @relation("PatientCreatedBy")
+  dentistAppointments   Appointment[]    @relation("AppointmentDentist")
+  createdAppointments   Appointment[]    @relation("AppointmentCreatedBy")
   specialties           UserSpecialty[]
+  medicalHistoryAuthored MedicalHistory[] @relation("MHAuthor")
+  medicalHistoryVoided   MedicalHistory[] @relation("MHVoider")
+  allergiesCreated       Allergy[]        @relation("AllergyCreatedBy")
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "user_document_unique")
   @@index([clinicId])
@@ -190,17 +195,64 @@ model Patient {
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 
-  clinic       Clinic        @relation(fields: [clinicId], references: [id])
-  branch       Branch?       @relation("PatientBranch", fields: [branchId], references: [id])
-  documentType DocumentType  @relation(fields: [documentTypeId], references: [id])
-  createdBy    User?         @relation("PatientCreatedBy", fields: [createdById], references: [id])
-  appointments Appointment[]
+  clinic         Clinic           @relation(fields: [clinicId], references: [id])
+  branch         Branch?          @relation("PatientBranch", fields: [branchId], references: [id])
+  documentType   DocumentType     @relation(fields: [documentTypeId], references: [id])
+  createdBy      User?            @relation("PatientCreatedBy", fields: [createdById], references: [id])
+  appointments   Appointment[]
+  medicalHistory MedicalHistory[]
+  allergies      Allergy[]
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "patient_document_unique")
   @@index([clinicId])
   @@index([branchId])
   @@index([lastNamePaternal])
   @@map("patients")
+}
+
+model MedicalHistory {
+  id           String    @id @default(cuid())
+  clinicId     String
+  patientId    String
+  type         String
+  title        String
+  description  String
+  authoredById String
+  authoredAt   DateTime  @default(now())
+  voidedAt     DateTime?
+  voidedById   String?
+  voidReason   String?
+
+  clinic     Clinic  @relation(fields: [clinicId], references: [id])
+  patient    Patient @relation(fields: [patientId], references: [id])
+  authoredBy User    @relation("MHAuthor", fields: [authoredById], references: [id])
+  voidedBy   User?   @relation("MHVoider", fields: [voidedById], references: [id])
+
+  @@index([patientId, authoredAt])
+  @@index([clinicId])
+  @@map("medical_history_entries")
+}
+
+model Allergy {
+  id          String   @id @default(cuid())
+  clinicId    String
+  patientId   String
+  substance   String
+  severity    String
+  reaction    String?
+  notes       String?
+  active      Boolean  @default(true)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clinic    Clinic  @relation(fields: [clinicId], references: [id])
+  patient   Patient @relation(fields: [patientId], references: [id])
+  createdBy User    @relation("AllergyCreatedBy", fields: [createdById], references: [id])
+
+  @@index([patientId])
+  @@index([clinicId])
+  @@map("allergies")
 }
 
 model Appointment {

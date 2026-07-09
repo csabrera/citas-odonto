@@ -161,10 +161,13 @@ export default async function PatientsListPage({
                     {idx + 1}
                   </td>
                   <td className="px-4 py-3">
-                    <p className="font-medium text-foreground">
+                    <Link
+                      href={`/pacientes/${p.id}`}
+                      className="font-medium text-foreground hover:text-primary transition-colors"
+                    >
                       {p.firstName} {p.lastNamePaternal}
                       {p.lastNameMaternal ? ` ${p.lastNameMaternal}` : ""}
-                    </p>
+                    </Link>
                   </td>
                   <td className="px-4 py-3 tabular-nums text-muted-foreground">
                     {p.documentType.code} · {p.documentNumber}
