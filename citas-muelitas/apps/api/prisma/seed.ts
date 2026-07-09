@@ -67,6 +67,94 @@ async function main() {
     { type: argon2.argon2id }
   );
 
+  const serviceCategories = [
+    { code: "DIAG", name: "Diagnóstico" },
+    { code: "PREV", name: "Preventiva" },
+    { code: "REST", name: "Restauradora" },
+    { code: "ENDO", name: "Endodoncia" },
+    { code: "PERIO", name: "Periodoncia" },
+    { code: "CIRU", name: "Cirugía" },
+    { code: "ESTE", name: "Estética" },
+    { code: "ORTO", name: "Ortodoncia" },
+  ];
+  const categoriesByCode = new Map<string, string>();
+  for (const c of serviceCategories) {
+    const category = await prisma.serviceCategory.upsert({
+      where: {
+        service_category_code_unique: { clinicId: clinic.id, code: c.code },
+      },
+      update: { name: c.name },
+      create: { clinicId: clinic.id, code: c.code, name: c.name },
+    });
+    categoriesByCode.set(c.code, category.id);
+  }
+
+  const services = [
+    {
+      code: "EVAL_INICIAL",
+      categoryCode: "DIAG",
+      name: "Evaluación inicial",
+      estimatedDurationMinutes: 30,
+      basePrice: "50.00",
+    },
+    {
+      code: "LIMPIEZA_DENTAL",
+      categoryCode: "PREV",
+      name: "Limpieza dental",
+      estimatedDurationMinutes: 60,
+      basePrice: "120.00",
+    },
+    {
+      code: "FLUORIZACION",
+      categoryCode: "PREV",
+      name: "Fluorización",
+      estimatedDurationMinutes: 20,
+      basePrice: "40.00",
+    },
+    {
+      code: "RESINA_SIMPLE",
+      categoryCode: "REST",
+      name: "Resina simple",
+      estimatedDurationMinutes: 60,
+      basePrice: "150.00",
+    },
+    {
+      code: "ENDO_UNIRRAD",
+      categoryCode: "ENDO",
+      name: "Endodoncia unirradicular",
+      estimatedDurationMinutes: 90,
+      basePrice: "450.00",
+    },
+    {
+      code: "EXTRACCION_SIMPLE",
+      categoryCode: "CIRU",
+      name: "Extracción simple",
+      estimatedDurationMinutes: 45,
+      basePrice: "180.00",
+    },
+  ];
+  for (const s of services) {
+    const categoryId = categoriesByCode.get(s.categoryCode);
+    if (!categoryId) continue;
+    await prisma.service.upsert({
+      where: { service_code_unique: { clinicId: clinic.id, code: s.code } },
+      update: {
+        categoryId,
+        name: s.name,
+        estimatedDurationMinutes: s.estimatedDurationMinutes,
+        basePrice: s.basePrice,
+      },
+      create: {
+        clinicId: clinic.id,
+        categoryId,
+        code: s.code,
+        name: s.name,
+        estimatedDurationMinutes: s.estimatedDurationMinutes,
+        basePrice: s.basePrice,
+      },
+    });
+  }
+
   await prisma.user.upsert({
     where: {
       user_document_unique: {

@@ -13,9 +13,11 @@ model Clinic {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  branches Branch[]
-  users    User[]
-  patients Patient[]
+  branches          Branch[]
+  users             User[]
+  patients          Patient[]
+  serviceCategories ServiceCategory[]
+  services          Service[]
 
   @@map("clinics")
 }
@@ -87,6 +89,45 @@ model User {
   @@index([clinicId])
   @@index([branchId])
   @@map("users")
+}
+
+model ServiceCategory {
+  id        String   @id @default(cuid())
+  clinicId  String
+  code      String
+  name      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clinic   Clinic    @relation(fields: [clinicId], references: [id])
+  services Service[]
+
+  @@unique([clinicId, code], name: "service_category_code_unique")
+  @@index([clinicId])
+  @@map("service_categories")
+}
+
+model Service {
+  id                       String   @id @default(cuid())
+  clinicId                 String
+  categoryId               String
+  code                     String
+  name                     String
+  description              String?
+  estimatedDurationMinutes Int
+  basePrice                Decimal  @db.Decimal(10, 2)
+  active                   Boolean  @default(true)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  clinic   Clinic          @relation(fields: [clinicId], references: [id])
+  category ServiceCategory @relation(fields: [categoryId], references: [id])
+
+  @@unique([clinicId, code], name: "service_code_unique")
+  @@index([clinicId])
+  @@index([categoryId])
+  @@map("services")
 }
 
 model Patient {

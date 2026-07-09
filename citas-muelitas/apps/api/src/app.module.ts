@@ -8,6 +8,7 @@ import { AuthModule } from "./auth/auth.module";
 import { CatalogsModule } from "./catalogs/catalogs.module";
 import { UsersModule } from "./users/users.module";
 import { PatientsModule } from "./patients/patients.module";
+import { ServicesModule } from "./services/services.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 
@@ -22,6 +23,7 @@ import { RolesGuard } from "./common/guards/roles.guard";
     CatalogsModule,
     UsersModule,
     PatientsModule,
+    ServicesModule,
   ],
   controllers: [HealthController],
   providers: [
