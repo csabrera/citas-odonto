@@ -1,17 +1,23 @@
-import type { MeResponse } from "@muelitas/shared-types";
-import { api } from "@/lib/api";
-import { readAccessToken } from "@/lib/session";
+import Link from "next/link";
+import { Cake, Users, Stethoscope, ClipboardList, KeyRound, ArrowUpRight } from "lucide-react";
+import type { DashboardKpisDto, MeResponse } from "@muelitas/shared-types";
+import { apiWithSession } from "@/lib/server-api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { navFor } from "@/lib/nav";
 
 export const dynamic = "force-dynamic";
 
-async function getMe(): Promise<MeResponse> {
-  const token = readAccessToken();
-  return api<MeResponse>("/auth/me", { accessToken: token });
+async function fetchData() {
+  const [me, kpis] = await Promise.all([
+    apiWithSession<MeResponse>("/auth/me"),
+    apiWithSession<DashboardKpisDto>("/dashboard/kpis"),
+  ]);
+  return { me, kpis };
 }
 
 export default async function PanelPage() {
-  const me = await getMe();
+  const { me, kpis } = await fetchData();
+  const links = navFor(me.role.code).filter((l) => l.href !== "/panel");
 
   return (
     <div className="space-y-8">
@@ -26,48 +32,204 @@ export default async function PanelPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard label="Citas hoy" value="—" hint="Se activa en M5" />
-        <KpiCard label="Pacientes nuevos" value="—" hint="Se activa en M3" />
-        <KpiCard label="Ingresos del día" value="—" hint="Se activa en M6" />
-        <KpiCard label="Tasa de asistencia" value="—" hint="Se activa en M2" />
+        <KpiCard
+          icon={<Users className="h-4 w-4" />}
+          label="Pacientes activos"
+          value={kpis.patients.active}
+          hint={`${kpis.patients.total} en total`}
+        />
+        <KpiCard
+          icon={<Users className="h-4 w-4" />}
+          label="Nuevos este mes"
+          value={kpis.patients.newThisMonth}
+          hint="Registrados desde el 1"
+        />
+        <KpiCard
+          icon={<Stethoscope className="h-4 w-4" />}
+          label="Personal activo"
+          value={kpis.staff.totalActive}
+          hint={kpis.staff.byRole
+            .slice(0, 3)
+            .map((r) => `${r.count} ${r.code}`)
+            .join(" · ")}
+        />
+        <KpiCard
+          icon={<ClipboardList className="h-4 w-4" />}
+          label="Servicios activos"
+          value={kpis.services.totalActive}
+          hint={`en ${kpis.services.byCategory.length} categoría(s)`}
+        />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Sesión activa</CardTitle>
-          <CardDescription>Datos del usuario autenticado (fuente: /auth/me).</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-2 text-sm">
-          <Row label="ID">{me.id}</Row>
-          <Row label="Documento">
-            {me.documentType.code} · {me.documentNumber}
-          </Row>
-          <Row label="Rol">
-            {me.role.name} <span className="text-muted-foreground">({me.role.code})</span>
-          </Row>
-          <Row label="Clínica">{me.clinic.name}</Row>
-          <Row label="Sede">{me.branch ? me.branch.name : "—"}</Row>
-        </CardContent>
-      </Card>
+      {kpis.pending.usersWithPasswordChangeDue > 0 && me.role.code === "ADMIN" && (
+        <Card className="border-amber-500/30 bg-amber-500/5">
+          <CardContent className="flex items-center gap-3 p-4">
+            <KeyRound className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+            <div className="flex-1 text-sm">
+              <strong className="text-amber-800 dark:text-amber-300">
+                {kpis.pending.usersWithPasswordChangeDue} usuario(s)
+              </strong>{" "}
+              <span className="text-muted-foreground">
+                tienen clave pendiente de cambio en su primer ingreso.
+              </span>
+            </div>
+            <Link
+              href="/configuracion/usuarios?active=true"
+              className="text-sm text-primary hover:underline"
+            >
+              Ver usuarios
+            </Link>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Servicios por categoría</CardTitle>
+            <CardDescription>
+              Distribución del catálogo activo de la clínica.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {kpis.services.byCategory.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No hay servicios activos. Ve a Servicios para crear el catálogo.
+              </p>
+            ) : (
+              kpis.services.byCategory.map((c) => (
+                <Bar key={c.id} label={c.name} count={c.count} max={kpis.services.totalActive} />
+              ))
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Cake className="h-4 w-4 text-primary" />
+              Cumpleaños de hoy
+            </CardTitle>
+            <CardDescription>
+              {kpis.patients.birthdaysTodayCount === 0
+                ? "Sin cumpleaños hoy."
+                : `${kpis.patients.birthdaysTodayCount} paciente(s).`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {kpis.patients.birthdaysToday.slice(0, 6).map((p) => (
+              <div
+                key={p.id}
+                className="flex items-center justify-between border-b border-border/40 pb-1.5 last:border-b-0 last:pb-0"
+              >
+                <div>
+                  <p className="font-medium">
+                    {p.firstName} {p.lastNamePaternal}
+                    {p.lastNameMaternal ? ` ${p.lastNameMaternal}` : ""}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {p.age !== null ? `${p.age} años` : "—"}
+                    {p.phone ? ` · ${p.phone}` : ""}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Accesos rápidos</CardTitle>
+            <CardDescription>Módulos disponibles para tu rol.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {links.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Aún no hay módulos habilitados para tu rol.
+              </p>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {links.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className="group flex items-center justify-between rounded-lg border border-border/60 bg-card/50 px-4 py-3 transition-colors hover:border-primary/60 hover:bg-accent/40"
+                  >
+                    <span className="text-sm font-medium">{link.label}</span>
+                    <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Sesión</CardTitle>
+            <CardDescription>Datos del usuario autenticado.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-1.5 text-sm">
+            <Row label="Documento">
+              {me.documentType.code} · {me.documentNumber}
+            </Row>
+            <Row label="Rol">{me.role.name}</Row>
+            <Row label="Sede">{me.branch ? me.branch.name : "—"}</Row>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
 
-function KpiCard({ label, value, hint }: { label: string; value: string; hint: string }) {
+function KpiCard({
+  icon,
+  label,
+  value,
+  hint,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: number;
+  hint: string;
+}) {
   return (
     <Card>
       <CardContent className="p-5">
-        <p className="text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
+        <div className="flex items-center justify-between">
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">{label}</p>
+          <span className="text-muted-foreground">{icon}</span>
+        </div>
         <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+        <p className="mt-1 text-xs text-muted-foreground line-clamp-1">{hint}</p>
       </CardContent>
     </Card>
   );
 }
 
+function Bar({ label, count, max }: { label: string; count: number; max: number }) {
+  const pct = max > 0 ? Math.round((count / max) * 100) : 0;
+  return (
+    <div>
+      <div className="flex items-center justify-between text-sm">
+        <span className="text-foreground/90">{label}</span>
+        <span className="tabular-nums text-muted-foreground">{count}</span>
+      </div>
+      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+        <div
+          className="h-full rounded-full bg-primary transition-all"
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between border-b border-border/40 py-1.5 last:border-b-0">
+    <div className="flex items-center justify-between border-b border-border/40 py-1 last:border-b-0">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium text-foreground/90">{children}</span>
     </div>
