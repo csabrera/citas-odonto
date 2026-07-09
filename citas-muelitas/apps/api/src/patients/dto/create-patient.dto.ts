@@ -75,4 +75,9 @@ export class CreatePatientDto {
   @IsString()
   @MaxLength(1000)
   notes?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  branchId?: string | null;
 }

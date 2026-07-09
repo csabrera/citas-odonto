@@ -10,6 +10,7 @@ export interface PatientSummaryDto {
   birthDate: string | null;
   gender: PatientGender | null;
   phone: string | null;
+  branch: { id: string; name: string } | null;
   active: boolean;
   createdAt: string;
 }
@@ -39,6 +40,7 @@ export interface CreatePatientRequest {
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;
   notes?: string | null;
+  branchId?: string | null;
 }
 
 export interface UpdatePatientRequest {
@@ -53,12 +55,14 @@ export interface UpdatePatientRequest {
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;
   notes?: string | null;
+  branchId?: string | null;
   active?: boolean;
 }
 
 export interface PatientsListQuery {
   search?: string;
   active?: boolean;
+  branchId?: string;
 }
 
 const PE_PHONE_PATTERN = /^9\d{8}$/;

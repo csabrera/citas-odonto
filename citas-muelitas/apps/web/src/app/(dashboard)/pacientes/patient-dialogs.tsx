@@ -8,6 +8,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Loader2, Pencil, Save, UserPlus } from "lucide-react";
 import type {
+  BranchDto,
   CreatePatientRequest,
   DocumentTypeDto,
   PatientSummaryDto,
@@ -79,6 +80,7 @@ const createSchema = z.object({
   emergencyContactName: z.string().optional().or(z.literal("")),
   emergencyContactPhone: optionalPhone,
   notes: z.string().optional().or(z.literal("")),
+  branchId: z.string().optional().or(z.literal("")),
 });
 type CreateFormValues = z.infer<typeof createSchema>;
 
@@ -89,13 +91,22 @@ type EditFormValues = z.infer<typeof editSchema>;
 
 export function NewPatientButton({
   documentTypes,
+  branches,
+  defaultBranchId,
 }: {
   documentTypes: DocumentTypeDto[];
+  branches: BranchDto[];
+  defaultBranchId: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
   const router = useRouter();
+  const activeBranches = branches.filter((b) => b.active);
+  const resolvedDefaultBranch =
+    (defaultBranchId && activeBranches.find((b) => b.id === defaultBranchId)?.id) ??
+    activeBranches[0]?.id ??
+    "";
 
   const defaultValues = useMemo<CreateFormValues>(
     () => ({
@@ -112,8 +123,9 @@ export function NewPatientButton({
       emergencyContactName: "",
       emergencyContactPhone: "",
       notes: "",
+      branchId: resolvedDefaultBranch,
     }),
-    [documentTypes]
+    [documentTypes, resolvedDefaultBranch]
   );
 
   const {
@@ -161,6 +173,7 @@ export function NewPatientButton({
         ? values.emergencyContactPhone.trim()
         : null,
       notes: nonEmpty(values.notes),
+      branchId: values.branchId && values.branchId.length > 0 ? values.branchId : null,
     };
 
     startTransition(async () => {
@@ -283,6 +296,17 @@ export function NewPatientButton({
             <Field label="Email" error={errors.email?.message}>
               <Input type="email" {...register("email")} disabled={isPending} maxLength={120} />
             </Field>
+            <Field label="Sede de registro">
+              <Select {...register("branchId")} disabled={isPending}>
+                <option value="">Sin sede</option>
+                {activeBranches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <div />
 
             <Field label="Dirección">
               <Input
@@ -359,13 +383,18 @@ export function NewPatientButton({
 
 export function EditPatientButton({
   patient,
+  branches,
 }: {
   patient: PatientSummaryDto;
+  branches: BranchDto[];
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const router = useRouter();
+  const branchOptions = branches.filter(
+    (b) => b.active || b.id === patient.branch?.id
+  );
 
   const defaultValues = useMemo<EditFormValues>(
     () => ({
@@ -380,6 +409,7 @@ export function EditPatientButton({
       emergencyContactName: "",
       emergencyContactPhone: "",
       notes: "",
+      branchId: patient.branch?.id ?? "",
       active: patient.active,
     }),
     [patient]
@@ -416,6 +446,7 @@ export function EditPatientButton({
         ? values.emergencyContactPhone.trim()
         : undefined,
       notes: values.notes ? values.notes.trim() : undefined,
+      branchId: values.branchId && values.branchId.length > 0 ? values.branchId : null,
       active: values.active,
     };
     startTransition(async () => {
@@ -507,6 +538,17 @@ export function EditPatientButton({
                 maxLength={9}
                 className="tabular-nums"
               />
+            </Field>
+            <Field label="Sede">
+              <Select {...register("branchId")} disabled={isPending}>
+                <option value="">Sin sede</option>
+                {branchOptions.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                    {!b.active ? " (inactiva)" : ""}
+                  </option>
+                ))}
+              </Select>
             </Field>
             <Field label="Estado">
               <Select

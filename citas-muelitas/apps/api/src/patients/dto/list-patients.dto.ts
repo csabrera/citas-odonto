@@ -16,4 +16,9 @@ export class ListPatientsQueryDto {
     return undefined;
   })
   active?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  branchId?: string;
 }

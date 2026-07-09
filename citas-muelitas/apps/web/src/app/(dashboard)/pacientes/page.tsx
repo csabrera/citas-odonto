@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type {
+  BranchDto,
   DocumentTypeDto,
   MeResponse,
   PatientSummaryDto,
@@ -14,20 +15,23 @@ export const dynamic = "force-dynamic";
 interface SearchParams {
   active?: string;
   search?: string;
+  branchId?: string;
 }
 
 async function fetchData(params: SearchParams) {
   const qs = new URLSearchParams();
   if (params.active) qs.set("active", params.active);
   if (params.search) qs.set("search", params.search);
+  if (params.branchId) qs.set("branchId", params.branchId);
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
 
-  const [patients, documentTypes, me] = await Promise.all([
+  const [patients, documentTypes, branches, me] = await Promise.all([
     apiWithSession<PatientSummaryDto[]>(`/patients${suffix}`),
     api<DocumentTypeDto[]>("/catalogs/document-types"),
+    apiWithSession<BranchDto[]>("/catalogs/branches"),
     apiWithSession<MeResponse>("/auth/me"),
   ]);
-  return { patients, documentTypes, me };
+  return { patients, documentTypes, branches, me };
 }
 
 export default async function PatientsListPage({
@@ -35,9 +39,10 @@ export default async function PatientsListPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const { patients, documentTypes, me } = await fetchData(searchParams);
+  const { patients, documentTypes, branches, me } = await fetchData(searchParams);
   const activeFilter = searchParams.active ?? "";
   const searchFilter = searchParams.search ?? "";
+  const branchFilter = searchParams.branchId ?? "";
   const canWrite = me.role.code === "ADMIN";
 
   return (
@@ -49,7 +54,13 @@ export default async function PatientsListPage({
             Registro de pacientes de la clínica.
           </p>
         </div>
-        {canWrite && <NewPatientButton documentTypes={documentTypes} />}
+        {canWrite && (
+          <NewPatientButton
+            documentTypes={documentTypes}
+            branches={branches}
+            defaultBranchId={me.branch?.id ?? null}
+          />
+        )}
       </div>
 
       <form className="flex flex-wrap items-end gap-3">
@@ -64,6 +75,25 @@ export default async function PatientsListPage({
             placeholder="Nombre, apellido, documento, teléfono"
             className="h-10 w-72 rounded-md border border-input bg-background/60 px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="branchId" className="text-xs text-muted-foreground">
+            Sede
+          </label>
+          <select
+            id="branchId"
+            name="branchId"
+            defaultValue={branchFilter}
+            className="h-10 w-44 appearance-none rounded-md border border-input bg-background/60 px-3 pr-8 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">Todas</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+                {!b.active ? " (inactiva)" : ""}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="active" className="text-xs text-muted-foreground">
@@ -86,7 +116,7 @@ export default async function PatientsListPage({
         >
           Filtrar
         </button>
-        {(activeFilter || searchFilter) && (
+        {(activeFilter || searchFilter || branchFilter) && (
           <Link href="/pacientes" className="text-sm text-muted-foreground hover:text-foreground">
             Limpiar
           </Link>
@@ -104,6 +134,7 @@ export default async function PatientsListPage({
                 <th className="px-4 py-3 font-medium">Género</th>
                 <th className="px-4 py-3 font-medium">Nacimiento</th>
                 <th className="px-4 py-3 font-medium">Celular</th>
+                <th className="px-4 py-3 font-medium">Sede</th>
                 <th className="px-4 py-3 font-medium">Estado</th>
                 {canWrite && (
                   <th className="px-4 py-3 font-medium text-right">Acciones</th>
@@ -114,7 +145,7 @@ export default async function PatientsListPage({
               {patients.length === 0 && (
                 <tr>
                   <td
-                    colSpan={canWrite ? 8 : 7}
+                    colSpan={canWrite ? 9 : 8}
                     className="px-4 py-10 text-center text-muted-foreground"
                   >
                     No hay pacientes que coincidan con el filtro.
@@ -147,6 +178,9 @@ export default async function PatientsListPage({
                   <td className="px-4 py-3 tabular-nums text-muted-foreground">
                     {p.phone ?? "—"}
                   </td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {p.branch?.name ?? "—"}
+                  </td>
                   <td className="px-4 py-3">
                     {p.active ? (
                       <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
@@ -162,7 +196,7 @@ export default async function PatientsListPage({
                   </td>
                   {canWrite && (
                     <td className="px-4 py-3 text-right">
-                      <EditPatientButton patient={p} />
+                      <EditPatientButton patient={p} branches={branches} />
                     </td>
                   )}
                 </tr>

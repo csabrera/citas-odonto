@@ -68,6 +68,11 @@ export class UpdatePatientDto {
   notes?: string | null;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  branchId?: string | null;
+
+  @IsOptional()
   @IsBoolean()
   active?: boolean;
 }

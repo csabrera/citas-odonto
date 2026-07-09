@@ -36,6 +36,7 @@ model Branch {
   clinic       Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   users        User[]
   appointments Appointment[]
+  patients     Patient[]     @relation("PatientBranch")
 
   @@unique([clinicId, name], name: "branch_name_unique")
   @@index([clinicId])
@@ -170,6 +171,7 @@ model Service {
 model Patient {
   id                     String    @id @default(cuid())
   clinicId               String
+  branchId               String?
   documentTypeId         String
   documentNumber         String
   firstName              String
@@ -189,12 +191,14 @@ model Patient {
   updatedAt              DateTime  @updatedAt
 
   clinic       Clinic        @relation(fields: [clinicId], references: [id])
+  branch       Branch?       @relation("PatientBranch", fields: [branchId], references: [id])
   documentType DocumentType  @relation(fields: [documentTypeId], references: [id])
   createdBy    User?         @relation("PatientCreatedBy", fields: [createdById], references: [id])
   appointments Appointment[]
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "patient_document_unique")
   @@index([clinicId])
+  @@index([branchId])
   @@index([lastNamePaternal])
   @@map("patients")
 }

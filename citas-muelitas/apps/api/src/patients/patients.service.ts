@@ -21,6 +21,7 @@ const PATIENT_INCLUDE = {
   documentType: true,
   clinic: true,
   createdBy: true,
+  branch: true,
 } as const;
 
 type PatientWithRelations = Prisma.PatientGetPayload<{ include: typeof PATIENT_INCLUDE }>;
@@ -32,6 +33,7 @@ export class PatientsService {
   async list(clinicId: string, query: ListPatientsQueryDto): Promise<PatientSummaryDto[]> {
     const where: Prisma.PatientWhereInput = { clinicId };
     if (query.active !== undefined) where.active = query.active;
+    if (query.branchId) where.branchId = query.branchId;
     if (query.search) {
       const s = query.search.trim();
       where.OR = [
@@ -88,10 +90,12 @@ export class PatientsService {
       dto.emergencyContactPhone,
       "emergencyContactPhone"
     );
+    const branchId = await this.resolveBranchId(clinicId, dto.branchId);
 
     const patient = await this.prisma.patient.create({
       data: {
         clinicId,
+        branchId,
         documentTypeId: documentType.id,
         documentNumber,
         firstName: normalizeName(dto.firstName),
@@ -110,6 +114,18 @@ export class PatientsService {
       include: PATIENT_INCLUDE,
     });
     return toDetail(patient);
+  }
+
+  private async resolveBranchId(
+    clinicId: string,
+    branchId: string | null | undefined
+  ): Promise<string | null> {
+    if (branchId === undefined || branchId === null || branchId === "") return null;
+    const branch = await this.prisma.branch.findFirst({
+      where: { id: branchId, clinicId },
+    });
+    if (!branch) throw new BadRequestException("Sede inválida para esta clínica");
+    return branch.id;
   }
 
   async update(
@@ -145,6 +161,14 @@ export class PatientsService {
       );
     }
     if (dto.notes !== undefined) data.notes = normalizeOptionalText(dto.notes);
+    if (dto.branchId !== undefined) {
+      const resolved = await this.resolveBranchId(clinicId, dto.branchId);
+      if (resolved === null) {
+        data.branch = { disconnect: true };
+      } else {
+        data.branch = { connect: { id: resolved } };
+      }
+    }
     if (dto.active !== undefined) data.active = dto.active;
 
     const updated = await this.prisma.patient.update({
@@ -222,6 +246,7 @@ function toSummary(patient: PatientWithRelations): PatientSummaryDto {
     birthDate: patient.birthDate ? patient.birthDate.toISOString() : null,
     gender: (patient.gender as "M" | "F" | "O" | null) ?? null,
     phone: patient.phone,
+    branch: patient.branch ? { id: patient.branch.id, name: patient.branch.name } : null,
     active: patient.active,
     createdAt: patient.createdAt.toISOString(),
   };
