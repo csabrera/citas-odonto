@@ -27,12 +27,16 @@ model Branch {
   clinicId  String
   name      String
   address   String?
+  phone     String?
+  active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   users  User[]
 
+  @@unique([clinicId, name], name: "branch_name_unique")
+  @@index([clinicId])
   @@map("branches")
 }
 

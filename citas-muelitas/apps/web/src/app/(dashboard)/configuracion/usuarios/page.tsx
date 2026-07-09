@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 
 interface SearchParams {
   roleCode?: string;
+  branchId?: string;
   active?: string;
   search?: string;
 }
@@ -23,6 +24,7 @@ interface SearchParams {
 async function fetchData(params: SearchParams) {
   const qs = new URLSearchParams();
   if (params.roleCode) qs.set("roleCode", params.roleCode);
+  if (params.branchId) qs.set("branchId", params.branchId);
   if (params.active) qs.set("active", params.active);
   if (params.search) qs.set("search", params.search);
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
@@ -47,6 +49,7 @@ export default async function UsersListPage({
   const { users, roles, branches, documentTypes, me } = await fetchData(searchParams);
   const activeFilter = searchParams.active ?? "";
   const roleFilter = searchParams.roleCode ?? "";
+  const branchFilter = searchParams.branchId ?? "";
   const searchFilter = searchParams.search ?? "";
 
   return (
@@ -93,6 +96,25 @@ export default async function UsersListPage({
           </select>
         </div>
         <div className="flex flex-col gap-1">
+          <label htmlFor="branchId" className="text-xs text-muted-foreground">
+            Sede
+          </label>
+          <select
+            id="branchId"
+            name="branchId"
+            defaultValue={branchFilter}
+            className="h-10 w-44 appearance-none rounded-md border border-input bg-background/60 px-3 pr-8 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">Todas</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+                {!b.active ? " (inactiva)" : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1">
           <label htmlFor="active" className="text-xs text-muted-foreground">
             Estado
           </label>
@@ -113,7 +135,7 @@ export default async function UsersListPage({
         >
           Filtrar
         </button>
-        {(activeFilter || roleFilter || searchFilter) && (
+        {(activeFilter || roleFilter || branchFilter || searchFilter) && (
           <Link
             href="/configuracion/usuarios"
             className="text-sm text-muted-foreground hover:text-foreground"

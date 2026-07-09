@@ -9,6 +9,7 @@ export interface BranchDto {
   id: string;
   name: string;
   address: string | null;
+  active: boolean;
 }
 
 export interface UserSummaryDto {
@@ -57,6 +58,7 @@ export interface ResetPasswordRequest {
 
 export interface UsersListQuery {
   roleCode?: string;
+  branchId?: string;
   active?: boolean;
   search?: string;
 }

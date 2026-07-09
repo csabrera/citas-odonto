@@ -21,6 +21,11 @@ export class ListUsersQueryDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(40)
+  branchId?: string;
+
+  @IsOptional()
+  @IsString()
   @MaxLength(80)
   search?: string;
 }

@@ -36,8 +36,13 @@ export class CatalogsController {
   async listBranches(@CurrentUser() user: AuthenticatedUser): Promise<BranchDto[]> {
     const branches = await this.prisma.branch.findMany({
       where: { clinicId: user.clinicId },
-      orderBy: { name: "asc" },
+      orderBy: [{ active: "desc" }, { name: "asc" }],
     });
-    return branches.map((b) => ({ id: b.id, name: b.name, address: b.address }));
+    return branches.map((b) => ({
+      id: b.id,
+      name: b.name,
+      address: b.address,
+      active: b.active,
+    }));
   }
 }

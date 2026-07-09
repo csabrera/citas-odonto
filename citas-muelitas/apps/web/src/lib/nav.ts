@@ -21,6 +21,11 @@ export const DASHBOARD_NAV: readonly NavLink[] = [
     allowedRoles: ["ADMIN"],
   },
   {
+    href: "/configuracion/sedes",
+    label: "Sedes",
+    allowedRoles: ["ADMIN"],
+  },
+  {
     href: "/configuracion/usuarios",
     label: "Usuarios",
     allowedRoles: ["ADMIN"],

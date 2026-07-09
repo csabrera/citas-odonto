@@ -34,6 +34,7 @@ export class UsersService {
     const where: Prisma.UserWhereInput = { clinicId };
     if (query.active !== undefined) where.active = query.active;
     if (query.roleCode) where.role = { code: query.roleCode };
+    if (query.branchId) where.branchId = query.branchId;
     if (query.search) {
       const s = query.search.trim();
       where.OR = [

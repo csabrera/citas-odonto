@@ -48,12 +48,25 @@ async function main() {
 
   const branch = await prisma.branch.upsert({
     where: { id: "seed-branch-principal" },
-    update: {},
+    update: { name: "Sede Principal" },
     create: {
       id: "seed-branch-principal",
       clinicId: clinic.id,
       name: "Sede Principal",
       address: "Av. Demo 123, Lima",
+      phone: "017001234",
+    },
+  });
+
+  await prisma.branch.upsert({
+    where: { id: "seed-branch-norte" },
+    update: { name: "Sede Norte" },
+    create: {
+      id: "seed-branch-norte",
+      clinicId: clinic.id,
+      name: "Sede Norte",
+      address: "Av. Túpac Amaru 456, Comas",
+      phone: "017005678",
     },
   });
 
