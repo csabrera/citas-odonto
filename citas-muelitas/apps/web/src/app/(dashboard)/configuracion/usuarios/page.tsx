@@ -128,6 +128,7 @@ export default async function UsersListPage({
           <table className="w-full text-sm">
             <thead className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
+                <th className="px-4 py-3 font-medium text-right w-12">#</th>
                 <th className="px-4 py-3 font-medium">Usuario</th>
                 <th className="px-4 py-3 font-medium">Documento</th>
                 <th className="px-4 py-3 font-medium">Rol</th>
@@ -139,16 +140,19 @@ export default async function UsersListPage({
             <tbody>
               {users.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
                     No hay usuarios que coincidan con el filtro.
                   </td>
                 </tr>
               )}
-              {users.map((u) => (
+              {users.map((u, idx) => (
                 <tr
                   key={u.id}
                   className="border-b border-border/40 last:border-b-0 hover:bg-accent/40 transition-colors"
                 >
+                  <td className="px-4 py-3 tabular-nums text-right text-muted-foreground">
+                    {idx + 1}
+                  </td>
                   <td className="px-4 py-3">
                     <p className="font-medium text-foreground">
                       {u.firstName} {u.lastNamePaternal}
