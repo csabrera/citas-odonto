@@ -1,62 +1,43 @@
 # ============================================================================
 # API Dockerfile — NestJS + Prisma + monorepo pnpm
-# Multi-stage: deps → builder → runner
-# Usa el contexto del monorepo completo (root: citas-muelitas/).
+# Contexto de build: root del monorepo (`citas-muelitas/`).
 # ============================================================================
 
-# ----- Base con pnpm -----
 FROM node:20-slim AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
-# openssl requerido por Prisma en debian-slim
+# openssl requerido por Prisma en Debian slim
 RUN apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 
-# ----- deps: instala todo con lockfile -----
-FROM base AS deps
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
-COPY packages/shared-types/package.json ./packages/shared-types/
-COPY packages/config/package.json ./packages/config/
-COPY apps/api/package.json ./apps/api/
-COPY apps/web/package.json ./apps/web/
-RUN pnpm install --frozen-lockfile
-
-# ----- builder: compila shared-types y api -----
+# ----- builder: install + build ----- #
 FROM base AS builder
-COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/packages/shared-types/node_modules ./packages/shared-types/node_modules
 COPY . .
+RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @muelitas/shared-types build
 RUN pnpm --filter @muelitas/api prisma:generate
 RUN pnpm --filter @muelitas/api build
 
-# ----- runner: imagen final ligera -----
+# ----- runner ----- #
 FROM base AS runner
 ENV NODE_ENV=production
-ENV PORT=3001
+WORKDIR /app
 
-# Solo prod deps
-COPY --from=builder /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
-COPY --from=builder /app/apps/api/package.json ./apps/api/
-COPY --from=builder /app/packages/shared-types/package.json ./packages/shared-types/
-COPY --from=builder /app/packages/config/package.json ./packages/config/
-RUN pnpm install --frozen-lockfile --prod --filter @muelitas/api...
-
-# Artefactos compilados
+# Copiamos el node_modules ya resuelto del builder (incluye prisma client).
+# No re-instalamos deps en runner para acelerar el deploy.
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json /app/pnpm-workspace.yaml ./
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/prisma ./apps/api/prisma
-COPY --from=builder /app/packages/shared-types/dist ./packages/shared-types/dist
-COPY --from=builder /app/packages/shared-types/src ./packages/shared-types/src
-
-# Prisma client generado
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
-COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
+COPY --from=builder /app/apps/api/package.json ./apps/api/
+COPY --from=builder /app/apps/api/node_modules ./apps/api/node_modules
+COPY --from=builder /app/packages/shared-types ./packages/shared-types
+COPY --from=builder /app/packages/config ./packages/config
 
 WORKDIR /app/apps/api
 
 EXPOSE 3001
 
-# Al arrancar: aplica migraciones pendientes y luego lanza el server.
-# `prisma migrate deploy` es idempotente y seguro en producción.
+# Migraciones + arranque. `migrate deploy` es idempotente en producción.
 CMD sh -c "npx prisma migrate deploy && node dist/main.js"
