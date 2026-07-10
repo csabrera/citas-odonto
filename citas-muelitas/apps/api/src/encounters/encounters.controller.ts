@@ -37,7 +37,8 @@ export class EncountersController {
     @Query("status") status?: EncounterStatus,
     @Query("dentistId") dentistId?: string,
     @Query("branchId") branchId?: string,
-    @Query("patientId") patientId?: string
+    @Query("patientId") patientId?: string,
+    @Query("hasInvoice") hasInvoice?: "true" | "false"
   ): Promise<EncounterSummaryDto[]> {
     return this.service.list(user.clinicId, {
       date,
@@ -45,6 +46,7 @@ export class EncountersController {
       dentistId,
       branchId,
       patientId,
+      hasInvoice,
     });
   }
 

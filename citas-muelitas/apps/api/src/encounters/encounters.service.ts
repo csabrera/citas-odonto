@@ -26,6 +26,7 @@ const ENCOUNTER_INCLUDE = {
   dentist: true,
   branch: true,
   services: { include: { service: true }, orderBy: { createdAt: "asc" as const } },
+  invoice: { select: { id: true, status: true } },
 } as const;
 
 type EncounterWithRelations = Prisma.EncounterGetPayload<{ include: typeof ENCOUNTER_INCLUDE }>;
@@ -41,6 +42,7 @@ interface ListQuery {
   dentistId?: string;
   branchId?: string;
   patientId?: string;
+  hasInvoice?: "true" | "false";
 }
 
 @Injectable()
@@ -59,6 +61,8 @@ export class EncountersService {
     if (query.dentistId) where.dentistId = query.dentistId;
     if (query.branchId) where.branchId = query.branchId;
     if (query.patientId) where.patientId = query.patientId;
+    if (query.hasInvoice === "true") where.invoice = { is: {} };
+    if (query.hasInvoice === "false") where.invoice = { is: null };
 
     const rows = await this.prisma.encounter.findMany({
       where,
@@ -389,6 +393,8 @@ function toSummary(e: EncounterWithRelations): EncounterSummaryDto {
     totalAmount: total.toFixed(2),
     serviceCount: e.services.length,
     chiefComplaint: e.chiefComplaint,
+    hasInvoice: e.invoice !== null && e.invoice.status !== "ANULADA",
+    invoiceId: e.invoice && e.invoice.status !== "ANULADA" ? e.invoice.id : null,
   };
 }
 

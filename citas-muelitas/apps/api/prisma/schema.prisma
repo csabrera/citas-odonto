@@ -23,6 +23,7 @@ model Clinic {
   allergies         Allergy[]
   dentistSchedules  DentistSchedule[]
   encounters        Encounter[]
+  invoices          Invoice[]
 
   @@map("clinics")
 }
@@ -43,6 +44,7 @@ model Branch {
   patients     Patient[]         @relation("PatientBranch")
   schedules    DentistSchedule[]
   encounters   Encounter[]
+  invoices     Invoice[]
 
   @@unique([clinicId, name], name: "branch_name_unique")
   @@index([clinicId])
@@ -106,6 +108,10 @@ model User {
   schedules              DentistSchedule[]
   dentistEncounters      Encounter[]      @relation("EncounterDentist")
   encountersCreated      Encounter[]      @relation("EncounterCreatedBy")
+  invoicesCreated        Invoice[]        @relation("InvoiceCreatedBy")
+  invoicesVoided         Invoice[]        @relation("InvoiceVoidedBy")
+  paymentsReceived       Payment[]        @relation("PaymentReceivedBy")
+  paymentsVoided         Payment[]        @relation("PaymentVoidedBy")
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "user_document_unique")
   @@index([clinicId])
@@ -174,6 +180,7 @@ model Service {
   category          ServiceCategory    @relation(fields: [categoryId], references: [id])
   appointments      Appointment[]
   encounterServices EncounterService[]
+  invoiceItems      InvoiceItem[]
 
   @@unique([clinicId, code], name: "service_code_unique")
   @@index([clinicId])
@@ -211,6 +218,7 @@ model Patient {
   medicalHistory MedicalHistory[]
   allergies      Allergy[]
   encounters     Encounter[]
+  invoices       Invoice[]
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "patient_document_unique")
   @@index([clinicId])
@@ -345,6 +353,7 @@ model Encounter {
   appointment Appointment? @relation(fields: [appointmentId], references: [id])
   createdBy   User         @relation("EncounterCreatedBy", fields: [createdById], references: [id])
   services    EncounterService[]
+  invoice     Invoice?
 
   @@index([clinicId, status])
   @@index([patientId])
@@ -368,6 +377,102 @@ model EncounterService {
   @@index([encounterId])
   @@index([serviceId])
   @@map("encounter_services")
+}
+
+model PaymentMethod {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  name              String
+  active            Boolean  @default(true)
+  requiresReference Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  payments Payment[]
+
+  @@map("payment_methods")
+}
+
+model Invoice {
+  id             String    @id @default(cuid())
+  clinicId       String
+  branchId       String
+  encounterId    String    @unique
+  patientId      String
+  documentType   String    // RECIBO | BOLETA | FACTURA
+  series         String
+  number         Int
+  issueDate      DateTime  @default(now())
+  discountType   String?   // FIXED | PERCENT
+  discountValue  Decimal?  @db.Decimal(10, 2)
+  discountAmount Decimal   @db.Decimal(10, 2) @default(0)
+  discountReason String?
+  subtotal       Decimal   @db.Decimal(10, 2)
+  taxAmount      Decimal   @db.Decimal(10, 2) @default(0)
+  total          Decimal   @db.Decimal(10, 2)
+  status         String    @default("EMITIDA")
+  voidedAt       DateTime?
+  voidedById     String?
+  voidReason     String?
+  notes          String?
+  createdById    String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  clinic    Clinic    @relation(fields: [clinicId], references: [id])
+  branch    Branch    @relation(fields: [branchId], references: [id])
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+  patient   Patient   @relation(fields: [patientId], references: [id])
+  createdBy User      @relation("InvoiceCreatedBy", fields: [createdById], references: [id])
+  voidedBy  User?     @relation("InvoiceVoidedBy", fields: [voidedById], references: [id])
+  items     InvoiceItem[]
+  payments  Payment[]
+
+  @@unique([clinicId, series, number], name: "invoice_series_number_unique")
+  @@index([clinicId, issueDate])
+  @@index([patientId])
+  @@index([encounterId])
+  @@index([status])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  id        String   @id @default(cuid())
+  invoiceId String
+  serviceId String?
+  name      String
+  quantity  Int
+  unitPrice Decimal  @db.Decimal(10, 2)
+  subtotal  Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+
+  invoice Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  service Service? @relation(fields: [serviceId], references: [id])
+
+  @@index([invoiceId])
+  @@map("invoice_items")
+}
+
+model Payment {
+  id              String    @id @default(cuid())
+  invoiceId       String
+  paymentMethodId String
+  amount          Decimal   @db.Decimal(10, 2)
+  reference       String?
+  receivedAt      DateTime  @default(now())
+  receivedById    String
+  voidedAt        DateTime?
+  voidedById      String?
+  voidReason      String?
+  createdAt       DateTime  @default(now())
+
+  invoice    Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  method     PaymentMethod @relation(fields: [paymentMethodId], references: [id])
+  receivedBy User          @relation("PaymentReceivedBy", fields: [receivedById], references: [id])
+  voidedBy   User?         @relation("PaymentVoidedBy", fields: [voidedById], references: [id])
+
+  @@index([invoiceId])
+  @@index([receivedAt])
+  @@map("payments")
 }
 
 model Session {

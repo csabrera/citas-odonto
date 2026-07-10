@@ -64,6 +64,8 @@ export interface EncounterSummaryDto {
   totalAmount: string;
   serviceCount: number;
   chiefComplaint: string | null;
+  hasInvoice: boolean;
+  invoiceId: string | null;
 }
 
 export interface EncounterDetailDto extends EncounterSummaryDto {

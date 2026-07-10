@@ -1,5 +1,6 @@
 export * from "./appointments";
 export * from "./auth";
+export * from "./billing";
 export * from "./branches";
 export * from "./catalogs";
 export * from "./clinical";

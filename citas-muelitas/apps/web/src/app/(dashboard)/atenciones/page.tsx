@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import type {
   BranchDto,
   EncounterStatus,
@@ -10,6 +11,7 @@ import { ENCOUNTER_STATUS_LABELS } from "@muelitas/shared-types";
 import { apiWithSession } from "@/lib/server-api";
 import { Card, CardContent } from "@/components/ui/card";
 import { NewEncounterButton } from "./encounter-list-actions";
+import { EmitInvoiceButton } from "./[id]/emit-invoice-button";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ interface SearchParams {
   status?: string;
   dentistId?: string;
   branchId?: string;
+  facturado?: string; // "pendiente" | "facturado"
 }
 
 function todayIso(): string {
@@ -39,6 +42,12 @@ async function fetchData(params: SearchParams) {
   if (params.status) qs.set("status", params.status);
   if (params.dentistId) qs.set("dentistId", params.dentistId);
   if (params.branchId) qs.set("branchId", params.branchId);
+  if (params.facturado === "pendiente") {
+    qs.set("status", "FINALIZADO");
+    qs.set("hasInvoice", "false");
+  } else if (params.facturado === "facturado") {
+    qs.set("hasInvoice", "true");
+  }
 
   const [encounters, dentists, branches, me] = await Promise.all([
     apiWithSession<EncounterSummaryDto[]>(`/encounters?${qs.toString()}`),
@@ -56,6 +65,10 @@ export default async function EncountersPage({
 }) {
   const { encounters, dentists, branches, me, dateFilter } = await fetchData(searchParams);
   const canCheckIn = ["ADMIN", "RECEPCION", "ASISTENTE"].includes(me.role.code);
+  const canEmit = me.role.code === "ADMIN" || me.role.code === "RECEPCION";
+  const pendingCount = encounters.filter(
+    (e) => e.status === "FINALIZADO" && !e.hasInvoice
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -76,6 +89,26 @@ export default async function EncountersPage({
           <NewEncounterButton dentists={dentists} branches={branches} me={me} />
         )}
       </div>
+
+      {canEmit && pendingCount > 0 && searchParams.facturado !== "pendiente" && (
+        <Link
+          href={`/atenciones?facturado=pendiente${searchParams.date ? `&date=${searchParams.date}` : ""}`}
+          className="flex items-center justify-between rounded-lg border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm shadow-sm transition-colors hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/10 dark:hover:bg-amber-500/20"
+        >
+          <div className="flex items-center gap-3">
+            <FileText className="h-5 w-5 text-amber-700 dark:text-amber-400" />
+            <div>
+              <p className="font-medium text-amber-900 dark:text-amber-100">
+                {pendingCount} atención(es) finalizada(s) sin facturar
+              </p>
+              <p className="text-xs text-amber-700 dark:text-amber-300">
+                Los pacientes esperan su comprobante para poder cobrar.
+              </p>
+            </div>
+          </div>
+          <span className="text-xs text-amber-700 dark:text-amber-300">Ver pendientes →</span>
+        </Link>
+      )}
 
       <form className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
@@ -144,6 +177,23 @@ export default async function EncountersPage({
             ))}
           </select>
         </div>
+        {canEmit && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor="facturado" className="text-xs text-muted-foreground">
+              Facturación
+            </label>
+            <select
+              id="facturado"
+              name="facturado"
+              defaultValue={searchParams.facturado ?? ""}
+              className="h-10 w-52 rounded-md border border-input bg-background/60 px-3 pr-8 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="">Todas</option>
+              <option value="pendiente">Pendientes de facturar</option>
+              <option value="facturado">Facturadas</option>
+            </select>
+          </div>
+        )}
         <button
           type="submit"
           className="h-10 rounded-md bg-secondary px-4 text-sm font-medium text-secondary-foreground shadow-sm hover:bg-secondary/80"
@@ -170,12 +220,13 @@ export default async function EncountersPage({
                 <th className="px-4 py-3 font-medium">Sede</th>
                 <th className="px-4 py-3 font-medium">Estado</th>
                 <th className="px-4 py-3 text-right font-medium">Total</th>
+                <th className="px-4 py-3 font-medium">Facturación</th>
               </tr>
             </thead>
             <tbody>
               {encounters.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                  <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
                     No hay atenciones para los filtros seleccionados.
                   </td>
                 </tr>
@@ -222,6 +273,39 @@ export default async function EncountersPage({
                     <p className="text-xs text-muted-foreground">
                       {e.serviceCount} servicio(s)
                     </p>
+                  </td>
+                  <td className="px-4 py-3">
+                    {e.hasInvoice && e.invoiceId ? (
+                      <Link
+                        href={`/comprobantes/${e.invoiceId}`}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-300"
+                      >
+                        <FileText className="h-3 w-3" />
+                        Facturado
+                      </Link>
+                    ) : e.status === "FINALIZADO" ? (
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                          Pendiente facturar
+                        </span>
+                        {canEmit && (
+                          <EmitInvoiceButton
+                            encounterId={e.id}
+                            totalGross={e.totalAmount}
+                            trigger={
+                              <button
+                                type="button"
+                                className="text-xs font-medium text-primary hover:underline"
+                              >
+                                Facturar
+                              </button>
+                            }
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
                   </td>
                 </tr>
               ))}
