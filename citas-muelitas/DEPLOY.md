@@ -30,7 +30,7 @@ Al hacer push a `main`, Railway rebuild ambos automáticamente.
 1. **+ New → GitHub Repo → `csabrera/citas-odonto`**.
 2. En el servicio recién creado → **Settings**:
    - **Service Name**: `api`
-   - **Root Directory**: (dejar vacío — usamos el root del monorepo)
+   - **Root Directory**: `citas-muelitas` (importante: el código vive en este subfolder del repo, no en la raíz)
    - **Config-as-Code Path**: `apps/api/railway.json`
 3. **Variables** (Copy from → Postgres para tomar `DATABASE_URL`, luego añade las demás):
    ```
@@ -65,6 +65,7 @@ Al hacer push a `main`, Railway rebuild ambos automáticamente.
 1. **+ New → GitHub Repo → mismo repo**.
 2. En el servicio → **Settings**:
    - **Service Name**: `web`
+   - **Root Directory**: `citas-muelitas`
    - **Config-as-Code Path**: `apps/web/railway.json`
 3. **Variables**:
    ```
