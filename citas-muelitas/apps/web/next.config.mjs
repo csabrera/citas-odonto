@@ -1,3 +1,8 @@
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -7,6 +12,9 @@ const nextConfig = {
   ...(process.env.NEXT_STANDALONE === "true" ? { output: "standalone" } : {}),
   experimental: {
     typedRoutes: false,
+    // En un monorepo pnpm, fija la raíz del tracing al root del workspace para
+    // que el standalone incluya bien las deps y el server quede en apps/web/.
+    outputFileTracingRoot: path.join(__dirname, "../../"),
   },
 };
 
