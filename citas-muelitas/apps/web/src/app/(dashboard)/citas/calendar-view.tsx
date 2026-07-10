@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 import { NewAppointmentButton } from "./appointment-dialogs";
 import { EditAppointmentButton } from "./appointment-dialogs";
+import { CheckInButton } from "./checkin-button";
 
 const START_HOUR = 7;
 const END_HOUR = 21;
@@ -267,7 +268,12 @@ function DentistColumn({
             <p className="truncate text-[10px] opacity-70">
               {APPOINTMENT_STATUS_LABELS[a.status]}
             </p>
-            <div className="mt-1">
+            <div className="mt-1 flex flex-wrap gap-1">
+              <CheckInButton
+                appointment={a}
+                currentRoleCode={currentRoleCode}
+                variant="ghost"
+              />
               <EditAppointmentButton
                 appointment={a}
                 dentists={allDentists}

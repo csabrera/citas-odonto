@@ -16,6 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { EditAppointmentButton, NewAppointmentButton } from "./appointment-dialogs";
 import { CalendarView } from "./calendar-view";
+import { CheckInButton } from "./checkin-button";
 
 export const dynamic = "force-dynamic";
 
@@ -322,14 +323,20 @@ export default async function AppointmentsPage({
                     </span>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <EditAppointmentButton
-                      appointment={a}
-                      dentists={dentists}
-                      branches={branches}
-                      services={services}
-                      currentUserId={me.id}
-                      currentRoleCode={me.role.code}
-                    />
+                    <div className="flex justify-end gap-2">
+                      <CheckInButton
+                        appointment={a}
+                        currentRoleCode={me.role.code}
+                      />
+                      <EditAppointmentButton
+                        appointment={a}
+                        dentists={dentists}
+                        branches={branches}
+                        services={services}
+                        currentUserId={me.id}
+                        currentRoleCode={me.role.code}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}

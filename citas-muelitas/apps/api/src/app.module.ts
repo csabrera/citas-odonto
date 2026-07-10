@@ -16,6 +16,7 @@ import { SpecialtiesModule } from "./specialties/specialties.module";
 import { MedicalHistoryModule } from "./medical-history/medical-history.module";
 import { AllergiesModule } from "./allergies/allergies.module";
 import { SchedulesModule } from "./schedules/schedules.module";
+import { EncountersModule } from "./encounters/encounters.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 
@@ -38,6 +39,7 @@ import { RolesGuard } from "./common/guards/roles.guard";
     MedicalHistoryModule,
     AllergiesModule,
     SchedulesModule,
+    EncountersModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -22,6 +22,7 @@ model Clinic {
   medicalHistory    MedicalHistory[]
   allergies         Allergy[]
   dentistSchedules  DentistSchedule[]
+  encounters        Encounter[]
 
   @@map("clinics")
 }
@@ -41,6 +42,7 @@ model Branch {
   appointments Appointment[]
   patients     Patient[]         @relation("PatientBranch")
   schedules    DentistSchedule[]
+  encounters   Encounter[]
 
   @@unique([clinicId, name], name: "branch_name_unique")
   @@index([clinicId])
@@ -102,6 +104,8 @@ model User {
   medicalHistoryVoided   MedicalHistory[] @relation("MHVoider")
   allergiesCreated       Allergy[]        @relation("AllergyCreatedBy")
   schedules              DentistSchedule[]
+  dentistEncounters      Encounter[]      @relation("EncounterDentist")
+  encountersCreated      Encounter[]      @relation("EncounterCreatedBy")
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "user_document_unique")
   @@index([clinicId])
@@ -166,9 +170,10 @@ model Service {
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 
-  clinic       Clinic          @relation(fields: [clinicId], references: [id])
-  category     ServiceCategory @relation(fields: [categoryId], references: [id])
-  appointments Appointment[]
+  clinic            Clinic             @relation(fields: [clinicId], references: [id])
+  category          ServiceCategory    @relation(fields: [categoryId], references: [id])
+  appointments      Appointment[]
+  encounterServices EncounterService[]
 
   @@unique([clinicId, code], name: "service_code_unique")
   @@index([clinicId])
@@ -205,6 +210,7 @@ model Patient {
   appointments   Appointment[]
   medicalHistory MedicalHistory[]
   allergies      Allergy[]
+  encounters     Encounter[]
 
   @@unique([clinicId, documentTypeId, documentNumber], name: "patient_document_unique")
   @@index([clinicId])
@@ -303,12 +309,65 @@ model Appointment {
   dentist   User     @relation("AppointmentDentist", fields: [dentistId], references: [id])
   service   Service? @relation(fields: [serviceId], references: [id])
   createdBy User?    @relation("AppointmentCreatedBy", fields: [createdById], references: [id])
+  encounter Encounter?
 
   @@index([clinicId, startsAt])
   @@index([dentistId, startsAt])
   @@index([branchId, startsAt])
   @@index([patientId])
   @@map("appointments")
+}
+
+model Encounter {
+  id             String    @id @default(cuid())
+  clinicId       String
+  branchId       String
+  patientId      String
+  dentistId      String
+  appointmentId  String?   @unique
+  status         String    @default("RECEPCIONADO")
+  chiefComplaint String?
+  notes          String?
+  checkedInAt    DateTime  @default(now())
+  triagedAt      DateTime?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  cancelledAt    DateTime?
+  cancelReason   String?
+  createdById    String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  clinic      Clinic       @relation(fields: [clinicId], references: [id])
+  branch      Branch       @relation(fields: [branchId], references: [id])
+  patient     Patient      @relation(fields: [patientId], references: [id])
+  dentist     User         @relation("EncounterDentist", fields: [dentistId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  createdBy   User         @relation("EncounterCreatedBy", fields: [createdById], references: [id])
+  services    EncounterService[]
+
+  @@index([clinicId, status])
+  @@index([patientId])
+  @@index([dentistId, status])
+  @@index([branchId, checkedInAt])
+  @@map("encounters")
+}
+
+model EncounterService {
+  id          String   @id @default(cuid())
+  encounterId String
+  serviceId   String
+  quantity    Int      @default(1)
+  unitPrice   Decimal  @db.Decimal(10, 2)
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Cascade)
+  service   Service   @relation(fields: [serviceId], references: [id])
+
+  @@index([encounterId])
+  @@index([serviceId])
+  @@map("encounter_services")
 }
 
 model Session {

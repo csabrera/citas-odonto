@@ -5,6 +5,7 @@ export * from "./catalogs";
 export * from "./clinical";
 export * from "./dashboard";
 export * from "./document-format";
+export * from "./encounters";
 export * from "./patients";
 export * from "./schedules";
 export * from "./services";
