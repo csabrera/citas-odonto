@@ -6,10 +6,12 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
+  BarChart3,
   Building2,
   CalendarClock,
   ClipboardList,
   LayoutDashboard,
+  Palette,
   Receipt,
   ShieldCheck,
   Stethoscope,
@@ -20,6 +22,7 @@ import type { NavIconName, NavLink as NavLinkT } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/brand-mark";
 import { UserMenu } from "@/components/user-menu";
+import { LiveClock } from "@/components/live-clock";
 
 const ICON_MAP: Record<NavIconName, LucideIcon> = {
   panel: LayoutDashboard,
@@ -27,16 +30,19 @@ const ICON_MAP: Record<NavIconName, LucideIcon> = {
   agenda: CalendarClock,
   encounters: Stethoscope,
   invoices: Receipt,
+  reports: BarChart3,
   team: UserCog,
   services: ClipboardList,
   branches: Building2,
   users: ShieldCheck,
+  appearance: Palette,
 };
 
 export function MobileTopbar({
   links,
   user,
   branchName,
+  brandName,
 }: {
   links: NavLinkT[];
   user: {
@@ -46,13 +52,14 @@ export function MobileTopbar({
     roleName: string;
   };
   branchName: string | null;
+  brandName: string;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur lg:hidden">
-      <div className="flex h-14 items-center justify-between px-4">
+      <div className="grid h-14 grid-cols-[auto_1fr_auto] items-center gap-4 px-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -62,8 +69,18 @@ export function MobileTopbar({
           >
             {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
-          <BrandMark size="sm" />
+          <BrandMark size="sm" name={brandName} />
         </div>
+
+        {/* Centro: fecha/hora y sede — solo en tablet+ para no saturar mobile */}
+        <div className="hidden text-center md:block">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            {branchName ? branchName : "Sistema clínico"}
+          </p>
+          <LiveClock className="num text-xs font-medium text-foreground/90" />
+        </div>
+        <div className="md:hidden" />
+
         <UserMenu
           firstName={user.firstName}
           lastNamePaternal={user.lastNamePaternal}

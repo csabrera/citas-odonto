@@ -147,7 +147,8 @@ export default async function UsersListPage({
 
       <Card>
         <CardContent className="p-0">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] text-sm">
             <thead className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-4 py-3 font-medium text-right w-12">#</th>
@@ -225,6 +226,7 @@ export default async function UsersListPage({
               ))}
             </tbody>
           </table>
+        </div>
         </CardContent>
       </Card>
     </div>

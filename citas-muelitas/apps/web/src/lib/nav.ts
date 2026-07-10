@@ -4,10 +4,12 @@ export type NavIconName =
   | "agenda"
   | "encounters"
   | "invoices"
+  | "reports"
   | "team"
   | "services"
   | "branches"
-  | "users";
+  | "users"
+  | "appearance";
 
 export interface NavLink {
   href: string;
@@ -54,6 +56,13 @@ export const DASHBOARD_NAV: readonly NavLink[] = [
     allowedRoles: ["ADMIN", "RECEPCION", "CONTABILIDAD"],
   },
   {
+    href: "/reportes",
+    label: "Reportes",
+    icon: "reports",
+    group: "operar",
+    allowedRoles: ["ADMIN", "CONTABILIDAD"],
+  },
+  {
     href: "/configuracion/colaboradores",
     label: "Colaboradores",
     icon: "team",
@@ -78,6 +87,13 @@ export const DASHBOARD_NAV: readonly NavLink[] = [
     href: "/configuracion/usuarios",
     label: "Usuarios",
     icon: "users",
+    group: "configurar",
+    allowedRoles: ["ADMIN"],
+  },
+  {
+    href: "/configuracion/apariencia",
+    label: "Apariencia",
+    icon: "appearance",
     group: "configurar",
     allowedRoles: ["ADMIN"],
   },

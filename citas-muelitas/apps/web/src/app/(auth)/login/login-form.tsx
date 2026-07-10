@@ -34,6 +34,11 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
+  const defaultDocumentTypeCode =
+    documentTypes.find((t) => t.code === "DNI")?.code ??
+    documentTypes[0]?.code ??
+    "";
+
   const {
     register,
     handleSubmit,
@@ -44,7 +49,7 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      documentTypeCode: documentTypes[0]?.code ?? "",
+      documentTypeCode: defaultDocumentTypeCode,
       documentNumber: "",
       password: "",
     },

@@ -18,6 +18,8 @@ import { AllergiesModule } from "./allergies/allergies.module";
 import { SchedulesModule } from "./schedules/schedules.module";
 import { EncountersModule } from "./encounters/encounters.module";
 import { InvoicesModule } from "./invoices/invoices.module";
+import { ReportsModule } from "./reports/reports.module";
+import { ClinicSettingsModule } from "./clinic-settings/clinic-settings.module";
 import { JwtAuthGuard } from "./common/guards/jwt-auth.guard";
 import { RolesGuard } from "./common/guards/roles.guard";
 
@@ -42,6 +44,8 @@ import { RolesGuard } from "./common/guards/roles.guard";
     SchedulesModule,
     EncountersModule,
     InvoicesModule,
+    ReportsModule,
+    ClinicSettingsModule,
   ],
   controllers: [HealthController],
   providers: [

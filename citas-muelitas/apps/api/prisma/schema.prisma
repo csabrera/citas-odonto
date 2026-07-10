@@ -8,10 +8,13 @@ datasource db {
 }
 
 model Clinic {
-  id        String   @id @default(cuid())
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  name         String
+  displayName  String?
+  primaryColor String?
+  brandColor   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   branches          Branch[]
   users             User[]

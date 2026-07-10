@@ -75,7 +75,7 @@ export function InvoiceDetailView({
       <Card className="lg:col-span-2">
         <CardContent className="space-y-4 p-5">
           <h2 className="text-lg font-semibold">Detalle</h2>
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto"><table className="w-full min-w-[540px] text-sm">
             <thead className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="w-12 px-2 py-2 text-right font-medium">#</th>
@@ -98,7 +98,7 @@ export function InvoiceDetailView({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
 
           <div className="ml-auto w-full max-w-xs space-y-1 text-sm">
             <Totals label="Subtotal (sin IGV)" value={invoice.subtotal} />
@@ -188,7 +188,7 @@ export function InvoiceDetailView({
               Aún no se han registrado pagos.
             </p>
           ) : (
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto"><table className="w-full min-w-[540px] text-sm">
               <thead className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
                   <th className="w-12 px-2 py-2 text-right font-medium">#</th>
@@ -257,7 +257,7 @@ export function InvoiceDetailView({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
 
           {voidPaymentId && (

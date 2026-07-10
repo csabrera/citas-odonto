@@ -173,7 +173,8 @@ export default async function InvoicesPage({
 
       <Card>
         <CardContent className="p-0">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] text-sm">
             <thead className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="w-12 px-4 py-3 text-right font-medium">#</th>
@@ -249,6 +250,7 @@ export default async function InvoicesPage({
               ))}
             </tbody>
           </table>
+        </div>
         </CardContent>
       </Card>
     </div>

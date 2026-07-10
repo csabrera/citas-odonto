@@ -4,7 +4,7 @@
  * patrón geométrico, marca grande, y una tarjeta translúcida con
  * el diferenciador de valor. Sin foto stock — todo SVG/gradient.
  */
-export function LoginHero() {
+export function LoginHero({ brandName = "muelitas" }: { brandName?: string }) {
   return (
     <div className="relative hidden overflow-hidden bg-primary text-primary-foreground lg:flex lg:flex-col">
       {/* Halos de color */}
@@ -63,7 +63,7 @@ export function LoginHero() {
               Sistema clínico
             </p>
             <p className="display -mt-0.5 text-lg leading-none">
-              muelitas<span className="text-brand">.</span>
+              {brandName}<span className="text-brand">.</span>
             </p>
           </div>
         </div>
@@ -92,7 +92,7 @@ export function LoginHero() {
 
         {/* Bottom */}
         <div className="flex items-baseline justify-between border-t border-white/15 pt-6 text-[11px] uppercase tracking-[0.18em] text-white/60">
-          <span>Clínica Muelitas</span>
+          <span className="capitalize">Clínica {brandName}</span>
           <span className="num">Lima · PE</span>
         </div>
       </div>

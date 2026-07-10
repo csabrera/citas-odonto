@@ -1,4 +1,5 @@
-import type { DocumentTypeDto } from "@muelitas/shared-types";
+import type { ClinicSettingsDto, DocumentTypeDto } from "@muelitas/shared-types";
+import { DEFAULT_DISPLAY_NAME } from "@muelitas/shared-types";
 import { api } from "@/lib/api";
 import { LoginForm } from "./login-form";
 import { LoginHero } from "./login-hero";
@@ -16,20 +17,32 @@ async function fetchDocumentTypes(): Promise<DocumentTypeDto[]> {
   }
 }
 
+async function fetchBrand(): Promise<{ name: string }> {
+  try {
+    const s = await api<ClinicSettingsDto>("/public/branding");
+    return { name: s.displayName };
+  } catch {
+    return { name: DEFAULT_DISPLAY_NAME };
+  }
+}
+
 export default async function LoginPage() {
-  const documentTypes = await fetchDocumentTypes();
+  const [documentTypes, brand] = await Promise.all([
+    fetchDocumentTypes(),
+    fetchBrand(),
+  ]);
   const year = new Date().getFullYear();
 
   return (
     <div className="grid min-h-screen grid-cols-1 bg-background lg:grid-cols-[3fr_2fr]">
       {/* Hero visual — 60% desktop */}
-      <LoginHero />
+      <LoginHero brandName={brand.name} />
 
       {/* Form — 40% desktop, 100% mobile */}
       <div className="flex min-h-screen flex-col bg-card lg:bg-background">
         <div className="flex items-center justify-between border-b border-border/60 px-6 py-5 lg:hidden">
           <span className="display text-xl">
-            muelitas<span className="text-brand">.</span>
+            {brand.name}<span className="text-brand">.</span>
           </span>
           <span className="num text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
             Lima · PE
@@ -60,7 +73,7 @@ export default async function LoginPage() {
         </main>
 
         <footer className="flex items-baseline justify-between border-t border-border/60 px-6 py-4 text-[11px] text-muted-foreground lg:px-10">
-          <span>© {year} · Muelitas</span>
+          <span>© {year} · <span className="capitalize">{brand.name}</span></span>
           <span className="num">v0.1</span>
         </footer>
       </div>

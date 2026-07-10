@@ -418,7 +418,7 @@ function ServicesTable({
           Aún no se han registrado servicios.
         </p>
       ) : (
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="w-full min-w-[540px] text-sm">
           <thead className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
             <tr>
               <th className="w-12 px-2 py-2 text-right font-medium">#</th>
@@ -473,7 +473,7 @@ function ServicesTable({
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   );
