@@ -2,15 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Sistema visual: SaaS profesional moderno.
+ * Paleta neutra (grises fríos + azul indigo primario) con oro
+ * dental como acento chico (solo para marcas de identidad, no fondos).
+ */
+
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    /* Fondo neutro SaaS */
+    --background: 210 40% 98%;        /* #F5F7FA */
+    --foreground: 222 47% 11%;        /* slate-900 */
 
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
 
-    --primary: 199 89% 42%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    /* Primary: azul indigo profesional */
+    --primary: 235 76% 55%;           /* #3C50E0 */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 210 40% 96%;
@@ -19,55 +30,117 @@
     --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
 
-    --accent: 199 90% 92%;
-    --accent-foreground: 199 89% 22%;
+    --accent: 210 40% 95%;
+    --accent-foreground: 222 47% 11%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 199 89% 42%;
+    --input: 214 32% 88%;
+    --ring: 235 76% 55%;
 
-    --radius: 0.75rem;
+    /* Brand accent: oro dental — usar CHICO, solo detalles */
+    --brand: 37 60% 50%;               /* #C58B34 */
+    --brand-foreground: 0 0% 100%;
+    --brand-soft: 37 60% 94%;
+
+    --success: 142 71% 40%;
+    --success-foreground: 0 0% 100%;
+    --warning: 32 95% 52%;
+    --warning-foreground: 0 0% 100%;
+
+    --radius: 0.625rem;                /* 10px */
   }
 
   .dark {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
+    --background: 222 47% 8%;          /* slate-950 */
+    --foreground: 210 40% 96%;
 
-    --card: 222 47% 9%;
-    --card-foreground: 210 40% 98%;
+    --card: 222 47% 12%;               /* slate-900 */
+    --card-foreground: 210 40% 96%;
 
-    --primary: 199 89% 55%;
-    --primary-foreground: 222 47% 6%;
+    --popover: 222 47% 12%;
+    --popover-foreground: 210 40% 96%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
+    --primary: 235 76% 65%;
+    --primary-foreground: 222 47% 8%;
+
+    --secondary: 217 33% 18%;
+    --secondary-foreground: 210 40% 96%;
 
     --muted: 217 33% 17%;
     --muted-foreground: 215 20% 65%;
 
-    --accent: 199 60% 20%;
-    --accent-foreground: 199 90% 88%;
+    --accent: 217 33% 20%;
+    --accent-foreground: 210 40% 96%;
 
-    --destructive: 0 63% 40%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 0 63% 55%;
+    --destructive-foreground: 210 40% 96%;
 
     --border: 217 33% 20%;
-    --input: 217 33% 20%;
-    --ring: 199 89% 55%;
+    --input: 217 33% 24%;
+    --ring: 37 60% 60%;
+
+    --brand: 37 65% 60%;               /* oro cálido en dark */
+    --brand-foreground: 222 47% 8%;
+    --brand-soft: 37 40% 20%;
+
+    --success: 142 60% 50%;
+    --success-foreground: 222 47% 8%;
+    --warning: 32 90% 60%;
+    --warning-foreground: 222 47% 8%;
   }
 
   html {
     font-family: var(--font-sans), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.25);
+    color: hsl(var(--foreground));
   }
 }
 
+@layer components {
+  /*
+   * .num — firma numérica del producto: montos, horas, DNIs, correlativos.
+   * Mono tabular con leve tracking negativo. Se lee "de recibo".
+   */
+  .num {
+    font-family: var(--font-mono), ui-monospace, "SFMono-Regular", monospace;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum", "zero";
+    letter-spacing: -0.01em;
+  }
+
+  /* Wordmark y titulares literarios (uso muy selectivo) */
+  .display {
+    font-family: var(--font-display), Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground;
+  }
+
+  .eyebrow-rule {
+    @apply flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground;
+  }
+  .eyebrow-rule::after {
+    content: "";
+    @apply block flex-1 border-t border-border;
+  }
+}
+
+/* react-day-picker */
 .rdp-muelitas {
   --rdp-accent-color: hsl(var(--primary));
   --rdp-accent-background-color: hsl(var(--primary));
@@ -77,22 +150,19 @@
   --rdp-day_button-border-radius: 0.5rem;
   --rdp-focus-color: hsl(var(--ring));
 }
-
 .rdp-muelitas .rdp-caption_label {
   text-transform: capitalize;
   font-weight: 600;
 }
-
 .rdp-muelitas .rdp-selected .rdp-day_button {
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
 }
-
 .rdp-muelitas .rdp-today:not(.rdp-selected) .rdp-day_button {
   font-weight: 600;
-  border: 1px solid hsl(var(--border));
+  border: 1px solid hsl(var(--primary));
+  color: hsl(var(--primary));
 }
-
 .rdp-muelitas .rdp-day_button:hover:not([disabled]):not(.rdp-selected .rdp-day_button) {
   background: hsl(var(--accent));
   color: hsl(var(--accent-foreground));

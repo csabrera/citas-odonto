@@ -1,7 +1,7 @@
 import type { DocumentTypeDto } from "@muelitas/shared-types";
 import { api } from "@/lib/api";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoginForm } from "./login-form";
+import { LoginHero } from "./login-hero";
 
 export const dynamic = "force-dynamic";
 
@@ -18,53 +18,51 @@ async function fetchDocumentTypes(): Promise<DocumentTypeDto[]> {
 
 export default async function LoginPage() {
   const documentTypes = await fetchDocumentTypes();
+  const year = new Date().getFullYear();
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-sky-50 via-white to-sky-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-sky-300/40 blur-3xl animate-float-slow dark:bg-sky-500/20" />
-        <div
-          className="absolute -bottom-32 -right-16 h-96 w-96 rounded-full bg-emerald-300/30 blur-3xl animate-float-slow dark:bg-emerald-500/20"
-          style={{ animationDelay: "2s" }}
-        />
-      </div>
+    <div className="grid min-h-screen grid-cols-1 bg-background lg:grid-cols-[3fr_2fr]">
+      {/* Hero visual — 60% desktop */}
+      <LoginHero />
 
-      <div className="relative mx-auto grid min-h-screen w-full max-w-6xl grid-cols-1 items-center gap-10 px-6 py-12 lg:grid-cols-2">
-        <div className="hidden flex-col justify-between lg:flex">
-          <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-              <span className="text-xl">🦷</span>
+      {/* Form — 40% desktop, 100% mobile */}
+      <div className="flex min-h-screen flex-col bg-card lg:bg-background">
+        <div className="flex items-center justify-between border-b border-border/60 px-6 py-5 lg:hidden">
+          <span className="display text-xl">
+            muelitas<span className="text-brand">.</span>
+          </span>
+          <span className="num text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+            Lima · PE
+          </span>
+        </div>
+
+        <main className="flex flex-1 items-center justify-center px-6 py-10 sm:px-10 lg:py-16">
+          <div className="w-full max-w-md">
+            <div className="mb-8">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
+                Iniciar sesión
+              </p>
+              <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground">
+                Bienvenido de vuelta
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Ingresa tu documento y contraseña para continuar.
+              </p>
             </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Bienvenido a</p>
-              <p className="text-lg font-semibold tracking-tight">citas-muelitas</p>
-            </div>
-          </div>
-          <div className="space-y-4">
-            <h1 className="text-4xl font-bold tracking-tight text-foreground/90">
-              Gestión clínica sin fricción.
-            </h1>
-            <p className="max-w-md text-muted-foreground">
-              Agenda, historial clínico, servicios y reportes — en un solo lugar. Diseñado para
-              equipos dentales en crecimiento.
+
+            <LoginForm documentTypes={documentTypes} />
+
+            <p className="mt-8 rounded-md border border-border/60 bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground/80">¿Olvidaste tu contraseña?</span>{" "}
+              Pide a Administración de tu clínica que la restablezca.
             </p>
           </div>
-          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Muelitas</p>
-        </div>
+        </main>
 
-        <div className="w-full">
-          <Card className="mx-auto w-full max-w-md border-border/50 bg-card/70 backdrop-blur-xl shadow-xl shadow-primary/5">
-            <CardHeader className="space-y-2">
-              <CardTitle className="text-2xl">Iniciar sesión</CardTitle>
-              <CardDescription>
-                Ingresa con tu tipo y número de documento.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <LoginForm documentTypes={documentTypes} />
-            </CardContent>
-          </Card>
-        </div>
+        <footer className="flex items-baseline justify-between border-t border-border/60 px-6 py-4 text-[11px] text-muted-foreground lg:px-10">
+          <span>© {year} · Muelitas</span>
+          <span className="num">v0.1</span>
+        </footer>
       </div>
     </div>
   );

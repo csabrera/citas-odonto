@@ -4,8 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { motion } from "framer-motion";
-import { Eye, EyeOff, LogIn, Loader2 } from "lucide-react";
+import { Eye, EyeOff, ArrowRight, Loader2 } from "lucide-react";
 import type { DocumentTypeDto } from "@muelitas/shared-types";
 import {
   getDocumentFormat,
@@ -77,17 +76,12 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
   });
 
   return (
-    <motion.form
-      onSubmit={onSubmit}
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: "easeOut" }}
-      className="space-y-5"
-      noValidate
-    >
-      <div className="grid grid-cols-[minmax(0,140px)_1fr] gap-3">
+    <form onSubmit={onSubmit} className="space-y-5" noValidate>
+      <div className="grid grid-cols-[minmax(0,120px)_1fr] gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="documentTypeCode">Tipo</Label>
+          <Label htmlFor="documentTypeCode" className="eyebrow">
+            Tipo
+          </Label>
           <Select
             id="documentTypeCode"
             {...register("documentTypeCode", {
@@ -103,7 +97,9 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="documentNumber">Número de documento</Label>
+          <Label htmlFor="documentNumber" className="eyebrow">
+            Documento
+          </Label>
           <Input
             id="documentNumber"
             autoComplete="username"
@@ -112,7 +108,7 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
             placeholder={format.example || "Número"}
             aria-invalid={errors.documentNumber ? "true" : "false"}
             disabled={isPending}
-            className="tabular-nums"
+            className="num"
             {...docRegister}
           />
           {errors.documentNumber && (
@@ -122,7 +118,9 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="password">Contraseña</Label>
+        <Label htmlFor="password" className="eyebrow">
+          Contraseña
+        </Label>
         <div className="relative">
           <Input
             id="password"
@@ -137,7 +135,7 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground transition-colors"
+            className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground transition-colors hover:text-foreground"
             aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
             tabIndex={-1}
           >
@@ -148,29 +146,22 @@ export function LoginForm({ documentTypes }: LoginFormProps) {
       </div>
 
       {serverError && (
-        <motion.div
-          initial={{ opacity: 0, y: -4 }}
-          animate={{ opacity: 1, y: 0 }}
+        <div
           className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
           role="alert"
         >
           {serverError}
-        </motion.div>
+        </div>
       )}
 
-      <Button type="submit" className="w-full h-11" disabled={isPending}>
+      <Button type="submit" className="group h-11 w-full justify-between px-4" disabled={isPending}>
+        <span>{isPending ? "Ingresando…" : "Iniciar sesión"}</span>
         {isPending ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Ingresando…
-          </>
+          <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
-          <>
-            <LogIn className="mr-2 h-4 w-4" />
-            Iniciar sesión
-          </>
+          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         )}
       </Button>
-    </motion.form>
+    </form>
   );
 }
